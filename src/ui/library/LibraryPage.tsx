@@ -8,6 +8,7 @@ import { loadGlobalPrefs, removePieceState, saveGlobalPrefs } from '../../storag
 import { ConfirmDialog } from '../common/Dialog';
 import { LogoMark, Wordmark } from '../common/Logo';
 import { AboutDialog } from '../about/AboutDialog';
+import { CourseNav, CourseInvite } from '../learn/CourseNav';
 import { HelpDialog } from '../help/HelpDialog';
 import { parseHash, pieceHref } from '../router';
 import { DIFFICULTY_FILTERS, filterCatalog, matchesQuery, passesReadiness } from './filter';
@@ -206,6 +207,7 @@ export function LibraryPage() {
             <p className="brand-tagline">Follow key names instead of sheet music</p>
           </div>
         </div>
+        <CourseNav active="library" />
         <div className="header-actions">
           <button
             ref={importButtonRef}
@@ -233,6 +235,7 @@ export function LibraryPage() {
       </header>
 
       <main className="library-main" id="main">
+        <CourseInvite />
         {continueTarget && (
           <p className="continue">
             <a className="continue-link" href={pieceHref(continueTarget.id)}>
@@ -344,7 +347,7 @@ export function LibraryPage() {
 
       <footer className="app-footer">
         <p>
-          Imported pieces and your settings are stored only in this browser. Clearing this site’s data removes them.
+          Imported pieces and your settings are stored only in this browser. Clearing this site’s data also removes your lesson progress.
         </p>
         <button type="button" className="link-btn" onClick={() => setAboutOpen(true)}>
           About &amp; credits

@@ -102,6 +102,22 @@ function writeJson(key: string, value: unknown): void {
   writeRaw(key, text);
 }
 
+export const COURSE_KEY = `${STORAGE_PREFIX}learn`;
+
+export function courseDataIsTemporary(): boolean {
+  return memory.has(COURSE_KEY);
+}
+
+export function readCourseData(): unknown {
+  return readJson(COURSE_KEY);
+}
+
+/** A failed write still lasts this visit. Let the learner know about the shorter lifetime. */
+export function writeCourseData(value: unknown): boolean {
+  writeJson(COURSE_KEY, value);
+  return !courseDataIsTemporary();
+}
+
 /* ------------------------------------------------------------------------ */
 /* Validation                                                                */
 /* ------------------------------------------------------------------------ */

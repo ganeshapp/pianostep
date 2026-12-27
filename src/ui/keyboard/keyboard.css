@@ -13,6 +13,61 @@
   gap: 12px;
 }
 
+.kb--lesson {
+  gap: 8px;
+}
+
+.kb--lesson .kb__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+}
+
+.kb--lesson .kb-legend {
+  gap: 4px 12px;
+}
+
+/* Mirror a left-hand drill so each caption is in playing order. */
+.kb-guide--left {
+  flex-direction: row-reverse;
+}
+
+.kb-guide {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 12px;
+  list-style: none;
+  padding: 0;
+  color: var(--muted, #585148);
+  font-size: 13px;
+}
+
+.kb-guide li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kb-guide span {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .kb-guide li {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
 .kb__pedal-slot {
   display: flex;
   justify-content: flex-end;
@@ -221,6 +276,13 @@
   fill: var(--physical, #1c1915);
   stroke: #ffffff;
   stroke-width: 2;
+}
+
+.kb-finger {
+  fill: #fff;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-weight: 750;
+  pointer-events: none;
 }
 
 .kb-wrong-outline {

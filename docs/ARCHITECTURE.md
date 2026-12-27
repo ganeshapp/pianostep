@@ -8,7 +8,7 @@ change their meaning; additive optional fields are fine if you note them here.
 Stack: Vite + React 19 + TypeScript (strict), Vitest (jsdom env) for tests,
 `fflate` for `.mxl` unzip, `idb-keyval` for IndexedDB. No Tone.js, no OSMD, no
 router library, no state library. Build output is a static site with
-`base: './'` and hash routing (`#/`, `#/piece/<id>`), so it works under a GitHub
+`base: './'` and hash routing (`#/`, `#/piece/<id>`, `#/learn`, `#/learn/<id>`), so it works under a GitHub
 Pages project subpath.
 
 MuseTrainer (MIT) informed the design (feature set, Salamander samples, MIDI
@@ -40,6 +40,8 @@ src/core/            pure TypeScript, no React, no Web Audio, no Web MIDI
 src/midi/            Web MIDI wrapper + message decoding
 src/audio/           Web Audio sampler (Salamander samples) + fallback synth
 src/engine/          PracticeSession: shared clock, scheduling, modes
+  assessment.ts      Optional per-run MIDI pitch and timing checks
+src/learn/           Lesson recipes, score generator, recommendations, daily plans and local progress
 src/storage/         localStorage prefs, IndexedDB imports
 src/catalog/         generated catalog.json + loader
 src/ui/              React components and pages
@@ -57,6 +59,22 @@ Only use DOM APIs supported by both jsdom and xmldom: `childNodes`, `nodeType`,
 `nodeName`/`localName`, `getAttribute`, `hasAttribute`, `textContent`,
 `getElementsByTagName`. Do not use `children`, `querySelector`, or
 `firstElementChild`; xmldom does not reliably support them.
+
+## Beginner lessons
+
+The [course guide](COURSE.md) covers lesson order, rhythm patterns and progress rules.
+The library loads the course or recommendations on demand. The drill compiler
+creates a two-staff source score in memory, preserving the usual `prepareScore`
+and `deriveSteps` pipeline. The simpler quarter and eighth note patterns
+need only two ticks per quarter. Suggested fingers are keyed by tick, hand
+and MIDI note, independently of the MusicXML model.
+
+Play along uses the Listen clock with a configurable metronome and optional
+guide notes. Only lesson sessions subscribe to assessments. They listen for
+incoming MIDI attacks on that same clock and report a result after a natural
+finish. The lesson controller starts each repeat as a fresh run so it can
+change tempo or variation between runs. The local record stores aggregate
+scores and calendar days. It keeps no raw MIDI events.
 
 ## Time and pitch
 

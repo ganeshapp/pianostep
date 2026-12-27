@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
-import { LIBRARY_HREF, isCanonicalHash, navigate, parseHash, pieceHref, routePath, useRoute } from '../src/ui/router';
+import { LEARN_HREF, LIBRARY_HREF, isCanonicalHash, lessonHref, navigate, parseHash, pieceHref, routePath, useRoute } from '../src/ui/router';
 import type { Route } from '../src/ui/router';
 
 const library: Route = { name: 'library' };
@@ -63,6 +63,15 @@ describe('parseHash', () => {
 });
 
 describe('route paths', () => {
+  it('deep-links to the course, a standalone lesson or a skill suggested by a piece', () => {
+    expect(parseHash(LEARN_HREF)).toEqual({ name: 'learn' });
+    expect(parseHash(lessonHref('middle-c'))).toEqual({ name: 'lesson', id: 'middle-c' });
+    expect(parseHash(lessonHref('double-taps', 'local-abc'))).toEqual({ name: 'lesson', id: 'double-taps', from: 'local-abc' });
+    expect(parseHash('#/learn/middle-c/from/%2Fbad')).toEqual(library);
+    expect(parseHash('#/learn/..')).toEqual(library);
+    expect(isCanonicalHash('#/learn/middle-c/')).toBe(false);
+  });
+
   it('builds hrefs that parse back to the same route', () => {
     for (const id of ['fur-elise', 'local-0f8fad5b-d9cb-469f-a165-70867728950e', 'a.b_c~d']) {
       expect(parseHash(pieceHref(id))).toEqual(piece(id));

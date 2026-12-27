@@ -14,6 +14,8 @@ export interface KeyboardRangeOptions {
   contextWhiteKeys?: number;
   /** Smallest span shown, in semitones (default 24: two octaves). */
   minSemitones?: number;
+  /** Keep the familiar groups of two and three black keys intact at both edges. */
+  completeGroups?: boolean;
 }
 
 /** Shown when nothing is used: two octaves centred on middle C (C3–C5). */
@@ -75,6 +77,10 @@ export function computeKeyboardRange(
     if ((growLow && low > PIANO_MIN) || high >= PIANO_MAX) low = whiteBelow(low);
     else high = whiteAbove(high);
     growLow = !growLow;
+  }
+  if (opts.completeGroups) {
+    while (low > PIANO_MIN && isBlackKey(low - 1)) low -= 2;
+    while (high < PIANO_MAX && isBlackKey(high + 1)) high += 2;
   }
 
   const outOfRange = [...outside].sort((a, b) => a - b);

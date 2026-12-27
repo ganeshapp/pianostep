@@ -89,8 +89,20 @@ decorative (`aria-hidden`); the heading or link it sits in carries the name.
 - `#/` is the library, shown immediately with no landing page.
 - `#/piece/<catalogId>` is a built-in piece.
 - `#/piece/local-<uuid>` is an imported piece.
+- `#/learn` is the daily practice plan and beginner course.
+- `#/learn/<lessonId>` opens a lesson. An optional `/from/<pieceId>` suffix
+  provides a return link for a lesson suggested by a piece.
 
 Unknown routes fall back to the library. Refreshing any route works.
+
+## Learn
+
+Learn and Library share a navigation control. The course uses the paper
+theme with dark pine accents, an illustrated daily plan, expandable units
+and a local practice record. Lessons use the existing timeline and keyboard
+with circled finger numbers, explicit holds and releases, and counts above
+the notes. Only the selected hands appear. The lesson goal and next step
+stay visible alongside the exercise. See the [course guide](COURSE.md).
 
 ## Library page
 

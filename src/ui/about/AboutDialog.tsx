@@ -68,7 +68,7 @@ export function AboutDialog({ open, onClose, onDataCleared }: AboutDialogProps) 
     setClearing(true);
     try {
       await clearAllLocalData();
-      setClearResult({ ok: true, message: 'Your settings and imported pieces have been removed from this browser.' });
+      setClearResult({ ok: true, message: 'Your settings, lesson progress and imported pieces have been removed from this browser.' });
       onDataCleared?.();
     } catch (e) {
       setClearResult({
@@ -109,7 +109,7 @@ export function AboutDialog({ open, onClose, onDataCleared }: AboutDialogProps) 
         <section aria-labelledby="about-data">
           <h3 id="about-data">Your data</h3>
           <p>
-            Imported pieces and your settings are stored only in this browser. Clearing this site’s data removes them, and
+            Imported pieces, lesson progress and your settings are stored only in this browser. Clearing this site’s data removes them, and
             they are not shared with your other browsers or devices.
           </p>
           <div className="about-clear">
@@ -208,7 +208,7 @@ export function AboutDialog({ open, onClose, onDataCleared }: AboutDialogProps) 
         onCancel={() => setConfirming(false)}
       >
         <p>
-          This removes all your imported pieces and saved settings from this browser. Built-in pieces stay available. This
+          This removes all your imported pieces, lesson progress and saved settings from this browser. Built-in pieces stay available. This
           can’t be undone.
         </p>
       </ConfirmDialog>

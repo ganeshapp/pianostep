@@ -22,6 +22,9 @@ import './keyboard.css';
 /** Tall enough to read the labels, short enough that notes, transport and keyboard fit a laptop screen. */
 export const WHITE_HEIGHT = 160;
 const BLACK_RATIO = 0.62;
+const LESSON_HEIGHT = 144;
+// Preserve room below the black keys for a finger, a MIDI dot and a key name.
+const LESSON_BLACK_RATIO = 0.56;
 /** Very wide white keys look odd; small ranges are centred instead. */
 const MAX_WHITE_WIDTH = 64;
 const CAPTION_HEIGHT = 18;
@@ -35,7 +38,7 @@ export const BODY_PAD_X = 12;
 const HOLD_INSET = 2;
 
 export interface KeyboardProps {
-  /** Keys the frame must fit. The frame changes only when this list's contents change. */
+  /** Keys the frame must fit. Kept stable across steps. */
   frameKeys: readonly number[];
   /** Keys that get their address printed on them (the passage's used keys). */
   labelKeys: readonly number[];
@@ -54,8 +57,12 @@ export interface KeyboardProps {
   showPhysical: boolean;
   /** Follow me is active, so wrong-key marks are meaningful. */
   showWrong: boolean;
-  fitWholePiece: boolean;
-  onFitChange: (wholePiece: boolean) => void;
+  fitWholePiece?: boolean;
+  onFitChange?: (wholePiece: boolean) => void;
+  /** Learn drills use a compact keyboard framed around complete black-key groups. */
+  lesson?: boolean;
+  /** Current suggested fingers by hand, then MIDI key. Omit to hide finger guides. */
+  fingers?: Partial<Record<Hand, Record<number, number>>>;
   /**
    * Click-to-hear: when given, each key can be pressed with the mouse (or
    * touch) to hear it, and the keys form one Tab stop whose arrow keys move
@@ -126,6 +133,8 @@ interface KeyShapeProps {
   rect: KeyRect;
   label: string | null;
   highlight: KeyHighlight | undefined;
+  lesson: boolean;
+  fingers?: KeyboardProps['fingers'];
   physical: boolean;
   wrong: boolean;
   splitIds: Record<string, string>;
@@ -135,7 +144,9 @@ interface KeyShapeProps {
   tabStop: boolean;
 }
 
-function KeyShape({ rect, label, highlight, physical, wrong, splitIds, interactive, tabStop }: KeyShapeProps) {
+function KeyShape({
+  rect, label, highlight, lesson, fingers, physical, wrong, splitIds, interactive, tabStop,
+}: KeyShapeProps) {
   const { x, width, height, black } = rect;
   const w = width;
   const cx = x + w / 2;
@@ -158,7 +169,7 @@ function KeyShape({ rect, label, highlight, physical, wrong, splitIds, interacti
   if (label) {
     if (black) {
       const twoLines = w < 26;
-      const size = twoLines ? Math.max(7, Math.min(11, w * 0.6)) : Math.min(12, w * 0.42);
+      const size = twoLines ? Math.max(lesson ? 8 : 7, Math.min(11, w * 0.6)) : Math.min(12, w * 0.42);
       if (twoLines) {
         const note = label.replace(/-?\d+$/, '');
         const octave = label.slice(note.length);
@@ -192,9 +203,15 @@ function KeyShape({ rect, label, highlight, physical, wrong, splitIds, interacti
     }
   }
 
-  const dotY = labelTop - 12;
-  const badgeY = dotY - 28;
-  const dotR = Math.max(3.5, Math.min(6, w * 0.16));
+  const hand = highlight?.R ? 'R' : highlight?.L ? 'L' : null;
+  const finger = hand && !wrong ? fingers?.[hand]?.[rect.midi] : undefined;
+  const guide = lesson || finger !== undefined;
+  // Reserve both positions even when no MIDI key is down, so the guide stays still.
+  const dotY = labelTop - (guide ? 8 : 12);
+  const badgeY = dotY - (guide ? 18 : 28);
+  const dotR = Math.max(3.5, Math.min(guide ? 5 : 6, w * 0.16));
+  const fingerR = Math.max(5.5, Math.min(10.5, w / 2 - 1.5));
+  const fingerName = finger === undefined ? '' : `, ${hand === 'R' ? 'right' : 'left'} hand finger ${finger}`;
 
   return (
     <g
@@ -202,7 +219,7 @@ function KeyShape({ rect, label, highlight, physical, wrong, splitIds, interacti
       data-midi={rect.midi}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? (tabStop ? 0 : -1) : undefined}
-      aria-label={interactive ? midiToSpoken(rect.midi) : undefined}
+      aria-label={interactive ? midiToSpoken(rect.midi) + fingerName : undefined}
     >
       <path
         className={black ? 'kb-shape kb-shape--black' : 'kb-shape kb-shape--white'}
@@ -224,6 +241,21 @@ function KeyShape({ rect, label, highlight, physical, wrong, splitIds, interacti
       )}
       {labelNode}
       {physical && <circle className="kb-physical" cx={cx} cy={dotY} r={dotR} />}
+      {finger !== undefined && hand && (
+        <g className="kb-finger" aria-hidden="true" data-hand={hand}>
+          <circle cx={cx} cy={badgeY} r={fingerR} />
+          <text
+            x={cx}
+            y={badgeY}
+            textAnchor="middle"
+            dy="0.35em"
+            fontSize={Math.max(9, fingerR * 1.35)}
+            style={{ fill: colourOf(hand, 'strong') }}
+          >
+            {finger}
+          </text>
+        </g>
+      )}
       {wrong && (
         <g className="kb-wrong-badge" transform={`translate(${cx} ${badgeY})`}>
           <circle r={8} />
@@ -349,6 +381,20 @@ function LegendSwatch({ className }: { className: string }) {
   return <span className={`kb-swatch ${className}`} aria-hidden="true" />;
 }
 
+function FingerGuide({ hands }: { hands: readonly Hand[] }) {
+  const background = hands.length === 1 ? colourOf(hands[0], 'strong') : 'var(--ink, #22201c)';
+  const left = hands.length === 1 && hands[0] === 'L';
+  return (
+    <ol className={`kb-guide${left ? ' kb-guide--left' : ''}`} aria-label="Finger numbers">
+      {['Thumb', 'Index', 'Middle', 'Ring', 'Little'].map((label, index) => (
+        <li key={label}>
+          <span style={{ background }}>{index + 1}</span> {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /**
  * Large labelled keyboard. Purple and green show the expected hand state of
  * the marker step; physical input and wrong keys are drawn as separate marks
@@ -365,7 +411,9 @@ export function Keyboard({
   hands,
   showPhysical,
   showWrong,
-  fitWholePiece,
+  lesson = false,
+  fingers,
+  fitWholePiece = false,
   onFitChange,
   audition,
 }: KeyboardProps) {
@@ -376,15 +424,25 @@ export function Keyboard({
   const fitPointer = usePointerRelease();
 
   const frameSignature = framingKey(frameKeys);
+  const compact = lesson && containerWidth < 520;
   // Re-framed only when the framed keys change (passage, hands or fit mode),
-  // never because of playback.
-  const range = useMemo(() => computeKeyboardRange(frameKeys), [frameSignature]);
+  // or a lesson resizes to a narrow screen, never because of playback.
+  const range = useMemo(
+    () => computeKeyboardRange(
+      frameKeys,
+      lesson ? { minSemitones: 12, completeGroups: true, contextWhiteKeys: compact ? 0 : 1 } : undefined,
+    ),
+    [frameSignature, lesson, compact],
+  );
 
   const whiteCount = whiteKeyCount(range.low, range.high);
   const width = Math.max(200, Math.min(containerWidth - 2 * BODY_PAD_X, whiteCount * MAX_WHITE_WIDTH));
   const layout = useMemo(
-    () => keyLayout(range, width, { whiteHeight: WHITE_HEIGHT, blackHeightRatio: BLACK_RATIO }),
-    [range, width],
+    () => keyLayout(range, width, {
+      whiteHeight: lesson ? LESSON_HEIGHT : WHITE_HEIGHT,
+      blackHeightRatio: lesson ? LESSON_BLACK_RATIO : BLACK_RATIO,
+    }),
+    [range, width, lesson],
   );
 
   const highlights = keyHighlights(expected, struck);
@@ -399,10 +457,13 @@ export function Keyboard({
     'soft-soft': `${uid}-ll`,
   };
   const middleC = layout.byMidi.get(MIDDLE_C);
-  const svgHeight = WHITE_HEIGHT + CAPTION_HEIGHT;
+  const svgHeight = layout.whiteHeight + CAPTION_HEIGHT;
   const lowLabel = midiToLabel(range.low);
   const highLabel = midiToLabel(range.high);
-  const summary = describeHighlights(highlights, midiToLabel);
+  const summary = describeHighlights(highlights, (midi) => {
+    const finger = fingers?.R?.[midi] ?? fingers?.L?.[midi];
+    return finger === undefined ? midiToLabel(midi) : `${midiToLabel(midi)} finger ${finger}`;
+  });
 
   const interactive = audition !== undefined;
   const play = useKeyPlay(audition);
@@ -414,6 +475,8 @@ export function Keyboard({
       rect={rect}
       label={labelled.has(rect.midi) ? midiToLabel(rect.midi) : null}
       highlight={highlights.get(rect.midi)}
+      lesson={lesson}
+      fingers={fingers}
       physical={physical.has(rect.midi)}
       wrong={wrongSet.has(rect.midi)}
       splitIds={splitIds}
@@ -463,34 +526,28 @@ export function Keyboard({
   };
 
   const legend: ReactNode[] = [];
-  // Both hands are always listed, so the legend does not change with the hand selection.
-  legend.push(
-    <span key="r" className="kb-legend__item">
-      <LegendSwatch className="kb-swatch--rh" />
-      Purple = right hand
-    </span>,
-    <span key="l" className="kb-legend__item">
-      <LegendSwatch className="kb-swatch--lh" />
-      Green = left hand
-    </span>,
-  );
-  legend.push(
-    <span key="strong" className="kb-legend__item">
-      <LegendSwatch className={hands.includes('R') ? 'kb-swatch--rh' : 'kb-swatch--lh'} />
-      Strong = press now
-    </span>,
-    <span key="soft" className="kb-legend__item">
-      <LegendSwatch className={hands.includes('R') ? 'kb-swatch--rh-soft' : 'kb-swatch--lh-soft'} />
-      Light = keep holding
-    </span>,
-  );
+  // Songs keep a stable legend, drills need only the hand(s) in the exercise.
+  const swatch = (tone: string, description: string) => {
+    legend.push(
+      <span key={description} className="kb-legend__item">
+        <LegendSwatch className={`kb-swatch--${tone}`} />
+        {description}
+      </span>,
+    );
+  };
+  if (!lesson || hands.includes('R')) swatch('rh', lesson ? 'Right hand' : 'Purple = right hand');
+  if (!lesson || hands.includes('L')) swatch('lh', lesson ? 'Left hand' : 'Green = left hand');
+  const tone = hands.includes('R') ? 'rh' : 'lh';
+  if (!lesson) swatch(tone, 'Strong = press now');
+  if (!lesson || hands.length > 1) swatch(`${tone}-soft`, lesson ? 'Keep holding' : 'Light = keep holding');
   if (showPhysical) {
     legend.push(
       <span key="phys" className="kb-legend__item">
         <span className="kb-legend__dot" aria-hidden="true">
           ●
         </span>
-        <span className="kb-sr-only">Dark dot </span>= your key
+        <span className="kb-sr-only">Dark dot </span>
+        {lesson ? 'Your key' : '= your key'}
       </span>,
     );
   }
@@ -500,14 +557,15 @@ export function Keyboard({
         <span className="kb-legend__wrong" aria-hidden="true">
           ✕
         </span>
-        <span className="kb-sr-only">Amber cross </span>= not expected
+        <span className="kb-sr-only">Amber cross </span>
+        {lesson ? 'Wrong key' : '= not expected'}
       </span>,
     );
   }
 
   const outOfRangeText = range.outOfRange.map(midiToLabel).join(', ');
 
-  const fitToggle = (
+  const fitToggle = !lesson && onFitChange && (
     // A mouse choice does not leave focus on the radio, so Space and the arrows keep meaning play/pause and step.
     <div className="kb-fit" role="radiogroup" aria-label="Fit the keyboard to" {...fitPointer.zone}>
       <span className="kb-fit__label" aria-hidden="true">
@@ -537,7 +595,7 @@ export function Keyboard({
   );
 
   return (
-    <section className="kb" aria-label="Piano keyboard">
+    <section className={`kb${lesson ? ' kb--lesson' : ''}`} aria-label="Piano keyboard">
       {range.hasOutOfRange && (
         <p className="kb-notice" role="note">
           {range.outOfRange.length === 1
@@ -595,8 +653,12 @@ export function Keyboard({
             <g className="kb-blacks">{layout.blacks.map(renderKey)}</g>
             {middleC && (
               <g className="kb-middle-c" aria-hidden="true">
-                <path d={`M${middleC.x + middleC.width / 2 - 5} ${WHITE_HEIGHT + 7} l4.5 -5 l4.5 5 z`} />
-                <text x={middleC.x + middleC.width / 2} y={WHITE_HEIGHT + 17} textAnchor="middle">
+                <path d={`M${middleC.x + middleC.width / 2 - 5} ${layout.whiteHeight + 7} l4.5 -5 l4.5 5 z`} />
+                <text
+                  x={Math.max(24, Math.min(layout.width - 24, middleC.x + middleC.width / 2))}
+                  y={layout.whiteHeight + 17}
+                  textAnchor="middle"
+                >
                   Middle C
                 </text>
               </g>
@@ -615,7 +677,7 @@ export function Keyboard({
         <p className="kb-legend">
           {legend.map((item, i) => (
             <span key={i} className="kb-legend__part">
-              {i > 0 && (
+              {!lesson && i > 0 && (
                 <span className="kb-legend__sep" aria-hidden="true">
                   ·
                 </span>
@@ -624,11 +686,14 @@ export function Keyboard({
             </span>
           ))}
         </p>
-        <div className="kb__pedal-slot">
-          <span className={`kb-pedal${pedalDown ? '' : ' is-up'}`} aria-hidden={!pedalDown}>
-            Pedal ▾ down
-          </span>
-        </div>
+        {lesson && fingers && <FingerGuide hands={hands} />}
+        {(!lesson || pedalDown) && (
+          <div className="kb__pedal-slot">
+            <span className={`kb-pedal${pedalDown ? '' : ' is-up'}`} aria-hidden={!pedalDown}>
+              Pedal ▾ down
+            </span>
+          </div>
+        )}
       </div>
     </section>
   );

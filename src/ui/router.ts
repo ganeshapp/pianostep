@@ -1,12 +1,16 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
 /**
- * Hash routing: `#/` is the library and `#/piece/<id>` a piece. Anything else
+ * Hash routing: library, piece, beginner course and individual lessons. Anything else
  * falls back to the library. The hash never reaches the server, so every route
  * survives a refresh on GitHub Pages.
  */
 
-export type Route = { name: 'library' } | { name: 'piece'; id: string };
+export type Route =
+  | { name: 'library' }
+  | { name: 'piece'; id: string }
+  | { name: 'learn' }
+  | { name: 'lesson'; id: string; from?: string };
 
 export const LIBRARY_ROUTE: Route = { name: 'library' };
 
@@ -28,6 +32,17 @@ export function parseHash(hash: string): Route {
   if (query >= 0) path = path.slice(0, query);
   if (!path.startsWith('/')) path = `/${path}`;
   const segments = path.split('/').filter((s) => s.length > 0);
+  if (segments[0] === 'learn') {
+    if (segments.length === 1) return { name: 'learn' };
+    const id = safeDecode(segments[1]);
+    if (id && PIECE_ID.test(id)) {
+      if (segments.length === 2) return { name: 'lesson', id };
+      if (segments.length === 4 && segments[2] === 'from') {
+        const from = safeDecode(segments[3]);
+        if (from && PIECE_ID.test(from)) return { name: 'lesson', id, from };
+      }
+    }
+  }
   if (segments.length === 2 && segments[0] === 'piece') {
     const id = safeDecode(segments[1]);
     if (id && PIECE_ID.test(id)) return { name: 'piece', id };
@@ -37,6 +52,10 @@ export function parseHash(hash: string): Route {
 
 /** The canonical path for a route, e.g. "/piece/fur-elise" (no leading "#"). */
 export function routePath(route: Route): string {
+  if (route.name === 'learn') return '/learn';
+  if (route.name === 'lesson') {
+    return `/learn/${encodeURIComponent(route.id)}` + (route.from ? `/from/${encodeURIComponent(route.from)}` : '');
+  }
   return route.name === 'piece' ? `/piece/${encodeURIComponent(route.id)}` : '/';
 }
 
@@ -45,6 +64,11 @@ export function pieceHref(id: string): string {
 }
 
 export const LIBRARY_HREF = '#/';
+export const LEARN_HREF = '#/learn';
+
+export function lessonHref(id: string, from?: string): string {
+  return `#${routePath({ name: 'lesson', id, from })}`;
+}
 
 /** True when the hash is already the canonical spelling of its route. */
 export function isCanonicalHash(hash: string): boolean {

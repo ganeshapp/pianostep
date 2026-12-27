@@ -79,6 +79,47 @@
   overflow: visible;
 }
 
+/* In lessons the finger sits beside its own note, including within a chord.
+   Keep the add/release symbol directly underneath the note itself. */
+.nt-token--numbered {
+  display: inline-grid;
+  grid-template: 20px 8px / auto 20px;
+  column-gap: 5px;
+  justify-items: center;
+}
+
+/* Line up a chord's finger column whether or not each key has a sharp. */
+.nt-token--numbered:not(:only-child) {
+  grid-template-columns: 3.1ch 20px;
+}
+
+.nt-token__finger {
+  grid-area: 1 / 2;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: white;
+  background: var(--rh, #7c3aed);
+  font: 700 13px/1 var(--font-sans, system-ui, sans-serif);
+}
+
+.nt-cell[data-hand='L'] .nt-token__finger {
+  background: var(--lh, #15803d);
+}
+
+.nt-word {
+  color: var(--muted, #585148);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.nt-cell--rest .nt-word {
+  color: var(--fg, #22201c);
+  font-weight: 650;
+}
+
 /* ---------------------------------------------------------------------- */
 /* Timeline                                                                */
 /* ---------------------------------------------------------------------- */
@@ -224,6 +265,40 @@
   position: relative;
   flex: none;
   height: 26px;
+}
+
+.tl-box--lesson .tl__tabs-head,
+.tl__count {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--muted, #585148);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-box--lesson .nt-token--press {
+  /* Plain strikes use the full row for centring the finger and note. */
+  padding-top: 4px;
+}
+
+.tl-box--lesson .tl__boundary {
+  top: 0;
+  border-width: 2px;
+}
+
+.tl-box--lesson .is-current .tl__count {
+  color: var(--on-ink, #fffdf9);
+  background: var(--ink, #22201c);
+}
+
+.tl-box--lesson .is-past .tl__cells {
+  opacity: 0.5;
+}
+
+.tl-box--lesson .tl-nav[hidden] {
+  display: none;
 }
 
 .tl__boundary {

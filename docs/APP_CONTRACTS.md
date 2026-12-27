@@ -401,6 +401,13 @@ export const sampler: PianoSampler;   // one per app
 export const midi: MidiManager;       // one per app
 ```
 
-The router is `#/` → `LibraryPage`, `#/piece/:id` → `PracticePage`. Unknown
-routes fall back to the library. `PracticePage` must dispose its session on
-unmount or route change.
+The router maps `#/` to `LibraryPage`, `#/piece/:id` to `PracticePage`,
+`#/learn` to `CoursePage` and `#/learn/:id` to `LessonPage`.
+A lesson suggested by a piece can append `/from/:pieceId` for a return link.
+Unknown route formats fall back to the library. An unknown lesson ID offers
+a link to the course. Both players dispose their sessions on unmount or route change.
+
+Lesson sessions opt into `SessionDeps.onAssessment` and `setMetronome`.
+See [the course guide](COURSE.md) for scoring and [the architecture](ARCHITECTURE.md)
+for session ownership. The key `pianosteps:v1:learn` stores course data separately
+from per-piece settings and participates in clearing local data.

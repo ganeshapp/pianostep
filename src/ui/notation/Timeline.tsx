@@ -35,6 +35,26 @@ import {
 } from './timelineWindow';
 import './notation.css';
 
+export interface LessonNotation {
+  fingerAt: (tick: number, hand: Hand, midi: number) => number | undefined;
+  ticksPerQuarter: number;
+  showFingers: boolean;
+}
+
+/** The drills use 4/4 with quarter and eighth subdivisions. Show the counts
+ * covered by a long note or rest even where there is no new action step. */
+function countBeats(tick: number, nextTick: number, endTick: number, ticksPerQuarter: number) {
+  if (tick === endTick) return { text: 'End', spoken: 'End' };
+  const beat = (tick / ticksPerQuarter) % 4 + 1;
+  if (!Number.isInteger(beat)) {
+    return { text: '&', spoken: `And after beat ${Math.floor(beat)}` };
+  }
+  const last = Math.min(4, beat + Math.ceil((nextTick - tick) / ticksPerQuarter) - 1);
+  return last > beat
+    ? { text: `${beat}–${last}`, spoken: `Beats ${beat} through ${last}` }
+    : { text: String(beat), spoken: `Beat ${beat}` };
+}
+
 interface ColumnProps {
   index: number;
   step: ActionStep;
@@ -52,6 +72,9 @@ interface ColumnProps {
   onScreen: boolean;
   measure: MeasureStart | null;
   measureLabel: string | null;
+  lesson?: LessonNotation;
+  nextTick: number;
+  endTick: number;
   menuOpenForOcc: number | null;
   onSeek: (index: number) => void;
   onMeasure: (occ: number, trigger: HTMLButtonElement, byKeyboard: boolean) => void;
@@ -70,12 +93,16 @@ const Column = memo(function Column({
   onScreen,
   measure,
   measureLabel,
+  lesson,
+  nextTick,
+  endTick,
   menuOpenForOcc,
   onSeek,
   onMeasure,
   onFocusCurrent,
 }: ColumnProps) {
   const label = measure && measureLabel !== null ? splitLabel(measureLabel) : null;
+  const beat = lesson && countBeats(step.tick, nextTick, endTick, lesson.ticksPerQuarter);
   return (
     <div
       className={`tl__col${past ? ' is-past' : ''}${current ? ' is-current' : ''}`}
@@ -83,6 +110,11 @@ const Column = memo(function Column({
       data-step={index}
     >
       <div className="tl__head">
+        {beat && (
+          <span className="tl__count" aria-hidden="true">
+            {beat.text}
+          </span>
+        )}
         {measure && label && (
           <button
             type="button"
@@ -112,8 +144,8 @@ const Column = memo(function Column({
         onClick={() => onSeek(index)}
         onFocus={current ? onFocusCurrent : undefined}
       >
-        <span className="nt-sr-only">{`Step ${index + 1}. `}</span>
-        {ROW_HANDS.map((hand) => {
+        <span className="nt-sr-only">{`Step ${index + 1}. ${beat ? beat.spoken + '. ' : ''}`}</span>
+        {(lesson ? activeHands : ROW_HANDS).map((hand) => {
           const active = activeHands.includes(hand);
           return (
             <span
@@ -121,7 +153,16 @@ const Column = memo(function Column({
               className={`tl__row tl__row--${hand}${active ? '' : ' is-off'}`}
               style={{ height: heights[hand] }}
             >
-              {active && <Cell hand={hand} cell={step.cells[hand]} />}
+              {active && (
+                <Cell
+                  hand={hand}
+                  cell={step.cells[hand]}
+                  lesson={lesson && {
+                    holding: Boolean(step.heldAfter[hand]?.length),
+                    finger: lesson.showFingers ? (midi) => lesson.fingerAt(step.tick, hand, midi) : undefined,
+                  }}
+                />
+              )}
             </span>
           );
         })}
@@ -227,8 +268,10 @@ export interface TimelineProps {
   /** Fractional step position, read every animation frame. */
   getPosition: () => number;
   onSeek: (index: number) => void;
-  onPassageStart: (occ: number) => void;
-  onPassageEnd: (occ: number) => void;
+  onPassageStart?: (occ: number) => void;
+  onPassageEnd?: (occ: number) => void;
+  /** Learn drills use beat counts instead of passage menus and omit unused hand rows. */
+  lesson?: LessonNotation;
   colWidth?: number;
   /** Shown instead of columns when the sequence has no steps. */
   emptyMessage?: string;
@@ -258,13 +301,20 @@ export function Timeline({
   onSeek,
   onPassageStart,
   onPassageEnd,
-  colWidth = DEFAULT_COLUMN_WIDTH,
+  lesson,
+  colWidth: customWidth,
   emptyMessage = 'Nothing to play here.',
   browsable = true,
   recenterKey = 0,
 }: TimelineProps) {
   const { steps, hands: activeHands } = sequence;
   const total = steps.length;
+  const lessonMode = Boolean(lesson);
+  const rows = lessonMode ? activeHands : ROW_HANDS;
+  const [fitWidth, setFitWidth] = useState(0);
+  const minWidth = customWidth ?? (lessonMode ? 76 : DEFAULT_COLUMN_WIDTH);
+  const fits = lessonMode && total > 0 && total * minWidth <= fitWidth;
+  const colWidth = fits && !customWidth ? Math.min(144, Math.floor(fitWidth / total)) : minWidth;
   const heights = useMemo(() => {
     const own = rowHeights({ hands: ROW_HANDS, steps });
     if (!layoutSequence || layoutSequence.steps === steps) return own;
@@ -272,7 +322,7 @@ export function Timeline({
     return { R: Math.max(own.R, both.R), L: Math.max(own.L, both.L) };
   }, [steps, layoutSequence]);
   const starts = useMemo(() => measureStarts(steps), [steps]);
-  const bodyHeight = ROW_HANDS.reduce((sum, h) => sum + heights[h], 0);
+  const bodyHeight = rows.reduce((sum, h) => sum + heights[h], 0);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -308,7 +358,7 @@ export function Timeline({
   const callbacks = useRef({ getPosition, onSeek, onPassageStart, onPassageEnd });
   useLayoutEffect(() => {
     callbacks.current = { getPosition, onSeek, onPassageStart, onPassageEnd };
-    browsableRef.current = browsable;
+    browsableRef.current = browsable && !fits;
     totalRef.current = total;
   });
 
@@ -398,13 +448,18 @@ export function Timeline({
       if (!observer) width = viewport.clientWidth;
       widthRef.current = width;
       const pos = snapPosition(callbacks.current.getPosition(), motion?.matches ?? false);
+      // Short drills can stay still, with the marker stepping from one note to
+      // the next. Only offer scrolling when some of a drill is out of view.
+      const fixed = lessonMode && total * minWidth <= width;
+      if (width !== lastWidth) setFitWidth(fixed ? width : 0);
       const pan = clampPan(pos, panRef.current, total);
-      const view = pos + pan;
+      const view = fixed ? Math.floor(pos + 1e-6) : pos + pan;
       positionRef.current = pos;
       viewRef.current = view;
-      if (pos === lastPos && view === lastView && width === lastWidth) return;
+      if ((fixed || pos === lastPos) && view === lastView && width === lastWidth) return;
       // The marker stays with the current step: panning moves it with the notes.
-      const markerLeft = width * MARKER_FRACTION - colWidth / 2 - pan * colWidth;
+      const left = fixed ? (width - total * colWidth) / 2 : stripOffset(view, width, colWidth, MARKER_FRACTION);
+      const markerLeft = fixed ? left + view * colWidth : width * MARKER_FRACTION - colWidth / 2 - pan * colWidth;
       if (markerLeft !== lastMarker && markerRef.current) {
         markerRef.current.style.left = `${markerLeft}px`;
         lastMarker = markerLeft;
@@ -412,7 +467,8 @@ export function Timeline({
       lastPos = pos;
       lastView = view;
       lastWidth = width;
-      const next = windowsAt(view, width, colWidth, total);
+      const all = { start: 0, end: total };
+      const next = fixed ? { visible: all, rendered: all } : windowsAt(view, width, colWidth, total);
       const now = winRef.current;
       if (!sameWindow(next.rendered, now.rendered) || !sameWindow(next.visible, now.visible)) {
         const covered = next.visible.start >= now.rendered.start && next.visible.end <= now.rendered.end;
@@ -425,8 +481,8 @@ export function Timeline({
         if (fromFrame && !covered) flushSync(() => setWin(next));
         else setWin(next);
       }
-      strip.style.transform = `translate3d(${stripOffset(view, width, colWidth, MARKER_FRACTION)}px, 0, 0)`;
-      drawScrubber(view, pos);
+      strip.style.transform = `translate3d(${left}px, 0, 0)`;
+      if (!fixed) drawScrubber(view, pos);
       placeMenu();
     };
     renderRef.current = () => render(false);
@@ -443,7 +499,7 @@ export function Timeline({
       observer?.disconnect();
       renderRef.current = () => undefined;
     };
-  }, [colWidth, total, placeMenu]);
+  }, [colWidth, minWidth, total, lessonMode, placeMenu]);
 
   /** Moves the view to `offset` columns from the marker (clamped to the passage). */
   const panTo = useCallback((offset: number): void => {
@@ -467,7 +523,7 @@ export function Timeline({
   // (recenterKey) brings the view back to the marker.
   useLayoutEffect(() => {
     recenter();
-  }, [stepIndex, sequence, browsable, recenterKey, recenter]);
+  }, [stepIndex, sequence, browsable, fits, recenterKey, recenter]);
 
   // The viewport clips the strip (overflow: clip). Where clip is not supported
   // it is overflow: hidden, which the browser still scrolls to show a focused
@@ -748,8 +804,8 @@ export function Timeline({
    * reused by index, so the old label element may now show another measure).
    * After a mouse click focus stays free, so Space and the arrows remain shortcuts.
    */
-  const choosePassage = (e: { detail: number }, occ: number, pick: (occ: number) => void): void => {
-    pick(occ);
+  const choosePassage = (e: { detail: number }, occ: number, pick?: (occ: number) => void): void => {
+    pick?.(occ);
     if (isKeyboardClick(e)) focusRequest.current = { occ };
     closeMenu(false);
   };
@@ -771,7 +827,14 @@ export function Timeline({
         current={i === stepIndex}
         onScreen={i >= visible.start && i < visible.end}
         measure={measure}
-        measureLabel={measure ? (measures[measure.occ]?.label ?? String(measure.occ + 1)) : null}
+        measureLabel={
+          measure && !lesson && onPassageStart && onPassageEnd
+            ? (measures[measure.occ]?.label ?? String(measure.occ + 1))
+            : null
+        }
+        lesson={lesson}
+        nextTick={steps[i + 1]?.tick ?? sequence.endTick}
+        endTick={sequence.endTick}
         menuOpenForOcc={measure && menu?.occ === measure.occ ? menu.occ : null}
         onSeek={seek}
         onMeasure={openMenu}
@@ -787,10 +850,10 @@ export function Timeline({
   }
 
   const menuLabel = menu ? (measures[menu.occ]?.label ?? String(menu.occ + 1)) : '';
-  const offHands = ROW_HANDS.filter((h) => !activeHands.includes(h));
+  const offHands = rows.filter((h) => !activeHands.includes(h));
 
   return (
-    <div className="tl-box">
+    <div className={`tl-box${lessonMode ? ' tl-box--lesson' : ''}`}>
       <div
         ref={rootRef}
         className="tl"
@@ -799,8 +862,10 @@ export function Timeline({
         style={{ height: HEAD_HEIGHT + bodyHeight + 2 }}
       >
         <div className="tl__tabs" aria-hidden={total === 0 ? true : undefined}>
-          <div className="tl__tabs-head" style={{ height: HEAD_HEIGHT }} />
-          {ROW_HANDS.map((hand) => {
+          <div className="tl__tabs-head" style={{ height: HEAD_HEIGHT }}>
+            {lesson && 'Beat'}
+          </div>
+          {rows.map((hand) => {
             const on = activeHands.includes(hand);
             const name = on ? HAND_NAME[hand] : `${HAND_NAME[hand]} (not practising)`;
             return (
@@ -818,7 +883,7 @@ export function Timeline({
         </div>
         <div
           ref={viewportRef}
-          className={`tl__viewport${browsable && total > 0 ? ' is-browsable' : ''}`}
+          className={`tl__viewport${browsable && !fits && total > 0 ? ' is-browsable' : ''}`}
           onPointerDown={onViewportPointerDown}
           onPointerMove={onViewportPointerMove}
           onPointerUp={endViewportDrag}
@@ -885,7 +950,7 @@ export function Timeline({
       </div>
       {/* Always there, so the card keeps its height when the chosen hand has
           nothing to play (an empty passage shows an empty, inert track). */}
-      <div ref={navRef} className="tl-nav">
+      <div ref={navRef} className="tl-nav" hidden={fits}>
         {total === 0 ? (
           <div className="tl-scrub is-locked is-empty" aria-hidden="true" />
         ) : (

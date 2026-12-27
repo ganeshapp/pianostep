@@ -1,5 +1,5 @@
 import type { CellKind, Hand, HandCell } from '../../core/types';
-import { cellAriaLabel, HOLD_GLYPH, REST_GLYPH } from './labels';
+import { cellAriaLabel, HAND_NAME, HOLD_GLYPH, REST_GLYPH } from './labels';
 import { Token } from './Token';
 import './notation.css';
 
@@ -7,13 +7,25 @@ export interface CellProps {
   hand: Hand;
   /** A missing cell means this hand does nothing at this step. */
   cell: HandCell | undefined;
+  /** Lessons spell out quiet steps, and optionally label each strike with its fingering. */
+  lesson?: { holding: boolean; finger?: (midi: number) => number | undefined };
 }
 
 /** One hand's instruction for one step: a token stack, "—" or a rest dot. */
-export function Cell({ hand, cell }: CellProps) {
+export function Cell({ hand, cell, lesson }: CellProps) {
   const kind: CellKind = cell?.kind ?? 'hold';
   if (kind === 'hold' || kind === 'rest' || !cell || cell.tokens.length === 0) {
     const glyphKind = kind === 'rest' ? 'rest' : 'hold';
+    if (lesson) {
+      const instruction = glyphKind === 'rest' ? 'Lift' : lesson.holding ? 'Hold' : 'Rest';
+      return (
+        <span className={`nt-cell nt-cell--${glyphKind}`} data-hand={hand}>
+          <span className="nt-word" role="img" aria-label={`${HAND_NAME[hand]}: ${instruction}`}>
+            {instruction}
+          </span>
+        </span>
+      );
+    }
     return (
       <span className={`nt-cell nt-cell--${glyphKind}`} data-hand={hand}>
         <span className={`nt-glyph nt-glyph--${glyphKind}`} role="img" aria-label={cellAriaLabel(hand, glyphKind)}>
@@ -25,7 +37,12 @@ export function Cell({ hand, cell }: CellProps) {
   return (
     <span className={`nt-cell nt-cell--${kind}`} data-hand={hand}>
       {cell.tokens.map((t) => (
-        <Token key={`${t.action}-${t.midi}`} hand={hand} token={t} />
+        <Token
+          key={`${t.action}-${t.midi}`}
+          hand={hand}
+          token={t}
+          finger={t.action === 'release' ? undefined : lesson?.finger?.(t.midi)}
+        />
       ))}
     </span>
   );

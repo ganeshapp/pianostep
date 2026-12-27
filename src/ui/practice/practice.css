@@ -116,6 +116,32 @@
   background: var(--surface-2, #f0e9dd);
 }
 
+.ps-lessons-btn {
+  margin-left: auto;
+}
+
+.ps-lessons-btn + .ps-help-btn {
+  margin-left: 0;
+}
+
+.ps-related section {
+  border-top: 1px solid var(--border);
+  padding-top: .85rem;
+}
+
+.ps-related section h3 {
+  font: 600 1.22rem/1.5 var(--font-display);
+}
+
+.ps-related section p {
+  margin-block: .2rem;
+}
+
+.ps-related .link-btn {
+  color: var(--muted);
+  font-size: .88rem;
+}
+
 /* ---------------------------------------------------------------------- */
 /* Setup: the practice settings, folding into one summary line             */
 /* ---------------------------------------------------------------------- */

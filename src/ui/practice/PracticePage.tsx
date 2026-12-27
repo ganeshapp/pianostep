@@ -1,5 +1,7 @@
 import {
   Fragment,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -45,6 +47,7 @@ import { TransportBar, type TransportActions } from './TransportBar';
 import './practice.css';
 
 const SAVE_DELAY_MS = 600;
+const RelatedLessons = lazy(() => import('./RelatedLessons'));
 
 type LoadState =
   | { status: 'loading' }
@@ -192,7 +195,7 @@ function BackToLibrary() {
   );
 }
 
-function PageHeader({ piece, onHelp }: { piece: LoadedPiece; onHelp: () => void }) {
+function PageHeader({ piece, onHelp, onLessons }: { piece: LoadedPiece; onHelp: () => void; onLessons: () => void }) {
   const { prepared, entry } = piece;
   const sub = [piece.arrangement, piece.composer].filter((s): s is string => Boolean(s && s.trim()));
   return (
@@ -213,6 +216,9 @@ function PageHeader({ piece, onHelp }: { piece: LoadedPiece; onHelp: () => void 
         )}
         <ReadinessChip readiness={prepared.readiness} reasons={prepared.readinessReasons} />
       </div>
+      <button type="button" className="btn btn-small ps-lessons-btn" onClick={onLessons}>
+        Related lessons
+      </button>
       <button
         type="button"
         className="ps-help-btn"
@@ -268,6 +274,7 @@ function PracticeView({ pieceId, piece, session, wantsFollow }: PracticeViewProp
   const occCount = prepared.measures.length;
 
   const [helpOpen, setHelpOpen] = useState(false);
+  const [lessonsOpen, setLessonsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [fitWholePiece, setFitWholePiece] = useState(() => loadGlobalPrefs().fitWholePiece);
   const [savedInputName] = useState(() => loadGlobalPrefs().midiInputName);
@@ -351,7 +358,7 @@ function PracticeView({ pieceId, piece, session, wantsFollow }: PracticeViewProp
       next: actions.next,
       restart: actions.restart,
     },
-    !helpOpen && !aboutOpen,
+    !helpOpen && !aboutOpen && !lessonsOpen,
   );
 
   const wholeKeys = useMemo(() => wholePieceKeys(prepared), [prepared]);
@@ -387,7 +394,10 @@ function PracticeView({ pieceId, piece, session, wantsFollow }: PracticeViewProp
 
   return (
     <main className="ps-page">
-      <PageHeader piece={piece} onHelp={() => setHelpOpen(true)} />
+      <PageHeader piece={piece} onHelp={() => setHelpOpen(true)} onLessons={() => {
+        if (playing || snapshot.status === 'waiting' || snapshot.status === 'finished') session.pause();
+        setLessonsOpen(true);
+      }} />
 
       <SetupPanel
         expanded={setupOpen}
@@ -448,6 +458,12 @@ function PracticeView({ pieceId, piece, session, wantsFollow }: PracticeViewProp
       </div>
 
       <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      {lessonsOpen && (
+        <Suspense fallback={<p role="status">Finding related lessons…</p>}>
+          <RelatedLessons pieceId={pieceId} sequence={sequence} close={() => setLessonsOpen(false)}
+            showStep={(i) => { setLessonsOpen(false); onSeek(i); }} />
+        </Suspense>
+      )}
       <DiagnosticsDialog open={aboutOpen} onClose={() => setAboutOpen(false)} piece={piece} />
     </main>
   );

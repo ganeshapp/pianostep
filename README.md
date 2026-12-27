@@ -10,6 +10,7 @@ right keys (**Follow me**).
 It is a static site with no server, account, analytics or tracking. It runs
 on GitHub Pages.
 
+- [Beginner course and first practice session](docs/COURSE.md)
 - Requirements brief: [piano-practice-app-requirements.md](piano-practice-app-requirements.md)
 - Implementation report (what works, what was tested, limitations): [docs/IMPLEMENTATION_REPORT.md](docs/IMPLEMENTATION_REPORT.md)
 - Built-in catalog inventory, difficulty provenance and licensing notes: [docs/CATALOG_REPORT.md](docs/CATALOG_REPORT.md)
@@ -44,7 +45,27 @@ Other commands:
 | `npm run preview` | Serves the built `dist/` locally. |
 | `npm run catalog` | Regenerates the built-in catalog from `public/scores/*.mxl`, `catalog/metadata.json` and `catalog/difficulty.json`. |
 
-## Using the app
+## Learning from the beginning
+
+Choose **Learn** in the library. Pick a daily budget of 5, 10 or 15 minutes
+and open the suggested lesson. The first lesson teaches you to find middle C.
+The [course guide](docs/COURSE.md) lays out all 10 units, 50 lessons and
+245 generated variations, ending with a short two-hand piece.
+
+- **Listen** plays a demonstration. **Follow me** waits for MIDI input.
+  **Steady steps** lets you rehearse one movement at a time.
+- **Play along** keeps the rhythm, counts you in and checks notes and timing
+  over MIDI. Without MIDI you can rate a full Play along run yourself.
+- **Options** controls fingering, metronome, guide notes, input monitoring,
+  progressive tempo and cycling through variations on repeat.
+- **Practice record** shows results, review dates and best MIDI tempos.
+  Today's plan includes reviews and unfinished lessons. You can open any
+  lesson directly at any time.
+- Open **Related lessons** on a song's practice page to find exercises for
+  patterns in the selected hands and passage. You can jump to the example
+  in the piece or open the suggested exercise and return.
+
+## Practising pieces
 
 1. **Library.** It opens immediately. Search by title, composer or arrangement,
    or filter by difficulty: All, Beginner, Intermediate, Advanced or Unrated.
@@ -141,7 +162,7 @@ Without MIDI, Listen, Steady steps and manual stepping all still work.
 ## Deploying to GitHub Pages
 
 The build uses relative asset paths (`base: './'`) and hash routing
-(`#/piece/…`). The same build therefore works at
+(`#/piece/…`, `#/learn` and `#/learn/…`). The same build therefore works at
 `https://<user>.github.io/<repo>/` or at a custom domain, and refreshing any
 page works.
 
@@ -218,7 +239,8 @@ src/core/       MusicXML/MXL import, musical model (repeats, tempo, hands,
                 Follow-me matcher. Pure TypeScript, no browser APIs.
 src/audio/      Web Audio piano sampler (Salamander samples) + fallback voice
 src/midi/       Web MIDI access, message decoding, echo guard
-src/engine/     PracticeSession: shared clock, scheduling, modes, looping
+src/engine/     PracticeSession, scheduling, modes, looping and MIDI assessment
+src/learn/      Beginner course, drill compiler, daily plans, progress and recommendations
 src/ui/         React UI (library, practice page, timeline, keyboard, dialogs)
 src/storage/    localStorage preferences, IndexedDB imports
 scripts/        build-catalog.ts
@@ -232,7 +254,7 @@ docs/           architecture, contracts, UI spec, catalog report, implementation
 Nothing leaves your browser. The app makes no analytics or third-party
 requests, and MIDI input is never transmitted anywhere.
 
-Preferences, per-piece settings and imported pieces are stored in this
+Preferences, per-piece settings, lesson results and imported pieces are stored in this
 browser only, in localStorage and IndexedDB. Clearing the site's data, or
 using **About & credits → Clear local data**, removes them.
 

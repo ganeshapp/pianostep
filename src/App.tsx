@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { getCatalogEntry } from './catalog/loader';
 import { getImportMeta, isImportId } from './storage/imports';
 import { saveGlobalPrefs } from './storage/prefs';
@@ -8,10 +8,12 @@ import { PracticePage } from './ui/practice/PracticePage';
 import { LIBRARY_HREF, isCanonicalHash, navigate, routePath, useRoute } from './ui/router';
 
 const APP_NAME = 'Piano Steps';
+const Learn = lazy(() => import('./ui/learn/Learn'));
 
 export function App() {
   const route = useRoute();
   const pieceId = route.name === 'piece' ? route.id : null;
+  const learning = route.name === 'learn' || route.name === 'lesson';
 
   // Unknown or unusually spelled hashes are rewritten to the route actually shown.
   useEffect(() => {
@@ -25,10 +27,11 @@ export function App() {
 
   // A piece always opens at the top; the library restores its own scroll position.
   useLayoutEffect(() => {
-    if (pieceId) window.scrollTo(0, 0);
-  }, [pieceId]);
+    if (pieceId || learning) window.scrollTo(0, 0);
+  }, [pieceId, learning, route]);
 
   useEffect(() => {
+    if (learning) return;
     document.title = APP_NAME;
     if (!pieceId) return;
     const entry = getCatalogEntry(pieceId);
@@ -48,14 +51,18 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [pieceId]);
+  }, [pieceId, learning]);
 
   return (
     <ErrorBoundary
-      key={pieceId ?? 'library'}
-      fallback={() => <CrashScreen onPiece={pieceId !== null} />}
+      key={routePath(route)}
+      fallback={() => <CrashScreen onPiece={pieceId !== null || learning} />}
     >
-      {pieceId ? <PracticePage key={pieceId} pieceId={pieceId} /> : <LibraryPage />}
+      {learning ? (
+        <Suspense fallback={<main className="page-message" role="status">Opening lessons…</main>}>
+          <Learn id={route.name === 'lesson' ? route.id : undefined} from={route.name === 'lesson' ? route.from : undefined} />
+        </Suspense>
+      ) : pieceId ? <PracticePage key={pieceId} pieceId={pieceId} /> : <LibraryPage />}
     </ErrorBoundary>
   );
 }

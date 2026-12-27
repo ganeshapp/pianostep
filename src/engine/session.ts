@@ -17,9 +17,10 @@ import {
   passageDurationSteady,
   steadyStepTimes,
 } from '../core/actions/timing';
-import { tempoAt } from '../core/model/tempo';
+import { tempoAt, tickToSeconds } from '../core/model/tempo';
 import { isOnPiano } from '../core/pitch';
 import { FollowMatcher } from '../core/practice/follow';
+import { ExerciseAttempt, type Assessment } from './assessment';
 
 export type SessionStatus = 'stopped' | 'count-in' | 'playing' | 'paused' | 'waiting' | 'finished';
 
@@ -113,6 +114,10 @@ export interface PageEventsLike {
 export interface SessionDeps {
   sampler: SamplerLike;
   midi: MidiLike;
+  /** Optional for short exercises. Reports natural finishes, never a Stop or a disposal. */
+  onAssessment?: (result: Assessment) => void;
+  /** Continue the pulse after the count-in, even with the guide notes muted. */
+  metronome?: boolean;
   /** Injected for tests; default performance.now(). */
   nowMs?: () => number;
   /** Injected for tests; default window.setInterval / clearInterval. */
@@ -184,6 +189,11 @@ interface PlayEvent {
   velocity: number;
 }
 
+interface Click {
+  when: number;
+  accent: boolean;
+}
+
 /** One continuous stretch of Listen / Steady playback mapped onto a clock. */
 interface Run {
   clock: ClockKind;
@@ -203,7 +213,7 @@ interface Run {
   nextEvent: number;
   /** Next event for the MIDI output (MIDI_LOOKAHEAD_SEC ahead). */
   nextMidiEvent: number;
-  clicks: number[];
+  clicks: Click[];
   nextClick: number;
   /**
    * The following loop pass, scheduled ahead inside the lookahead so a loop
@@ -350,6 +360,9 @@ export class PracticeSession {
   private readonly occLabels = new Map<number, string>();
   private timelineCache: Timeline | null = null;
   private readonly matcher: FollowMatcher;
+  private readonly onAssessment?: (result: Assessment) => void;
+  private attempt: ExerciseAttempt | null = null;
+  private metronome: boolean;
 
   private status: SessionStatus = 'stopped';
   private stepIndex = 0;
@@ -400,6 +413,8 @@ export class PracticeSession {
     this.score = score;
     this.sampler = deps.sampler;
     this.midi = deps.midi;
+    this.onAssessment = deps.onAssessment;
+    this.metronome = deps.metronome ?? false;
     this.nowMs = deps.nowMs ?? defaultNowMs;
     this.setIntervalFn = deps.setInterval ?? defaultSetInterval;
     this.clearIntervalFn = deps.clearInterval ?? defaultClearInterval;
@@ -459,6 +474,11 @@ export class PracticeSession {
     return this.snapshot;
   }
 
+  /** Applies when playback next starts. Count-in and guide notes remain independent. */
+  setMetronome(enabled: boolean): void {
+    this.metronome = enabled;
+  }
+
   getVisualPosition(): number {
     if (!this.run || (this.status !== 'playing' && this.status !== 'count-in')) return this.displayIndex();
     const run = this.livePass(this.run);
@@ -497,6 +517,7 @@ export class PracticeSession {
       const timingChanged = prev.speed !== next.speed || prev.stepSeconds !== next.stepSeconds;
       const soundChanged = prev.sound !== next.sound;
       const outputChanged = prev.midiOutputId !== next.midiOutputId;
+      if (next.loop !== prev.loop) this.attempt?.invalidate();
 
       this.message = null;
       // Released while the old output is still the selected one. Follow me
@@ -551,7 +572,7 @@ export class PracticeSession {
       return;
     }
     let audioFailed = false;
-    if (this.settings.sound || this.settings.countIn) {
+    if (this.settings.sound || this.settings.countIn || this.metronome) {
       try {
         // Called before any await so the browser counts it as part of the gesture.
         await this.sampler.ensureStarted();
@@ -562,7 +583,7 @@ export class PracticeSession {
     }
     if (this.disposed || token !== this.playToken || this.isRunning() || this.inFollow()) return;
     this.mutate(() => {
-      this.message = audioFailed && this.settings.sound ? SESSION_MESSAGES.noSound : null;
+      this.message = audioFailed && (this.settings.sound || this.metronome) ? SESSION_MESSAGES.noSound : null;
       // From the marker, unless the passage is finished or nothing is left to
       // sound from there: the marker on the closing release (restored from a
       // saved position, or left there when the mode, hands or passage changed
@@ -571,6 +592,7 @@ export class PracticeSession {
       const restart = this.status === 'finished' || !this.soundsFrom(this.stepIndex);
       const fromStart = restart || this.status === 'stopped' || this.countInInterrupted;
       if (restart) this.stepIndex = 0;
+      this.beginAttempt(this.stepIndex);
       this.startRun(this.startRelFor(this.stepIndex), fromStart && this.settings.countIn);
     });
   }
@@ -590,6 +612,7 @@ export class PracticeSession {
     this.mutate(() => {
       this.message = null;
       this.releaseAll();
+      this.attempt = null;
       this.run = null;
       this.followRestartAt = null;
       this.status = 'stopped';
@@ -612,11 +635,13 @@ export class PracticeSession {
     if (this.disposed) return;
     this.mutate(() => {
       this.message = null;
+      this.attempt = null;
       if (this.status === 'finished' && this.followRestartAt === null) {
         this.stepIndex = 0;
         this.status = 'stopped';
       } else {
         this.jumpTo(0);
+        if (this.isRunning()) this.beginAttempt(0);
       }
     });
   }
@@ -663,6 +688,18 @@ export class PracticeSession {
     return s === 'playing' || s === 'count-in' || s === 'waiting' || this.followRestartAt !== null;
   }
 
+  /** Learn repeats explicitly start new passes. A resumed or shortened pass is practice only. */
+  private beginAttempt(step: number): void {
+    if (!this.onAssessment || this.settings.loop || this.attempt) return;
+    this.attempt = new ExerciseAttempt(
+      this.settings.mode,
+      this.seq,
+      this.midi.inputConnected,
+      step === 0 && this.seq.startTick === 0 && this.seq.endTick === this.score.endTick,
+      this.inFollow() ? undefined : this.timeline().times,
+    );
+  }
+
   private step(delta: number): void {
     if (this.disposed) return;
     this.mutate(() => {
@@ -689,6 +726,7 @@ export class PracticeSession {
     const n = this.seq.steps.length;
     const k = n === 0 ? 0 : Math.min(n - 1, Math.max(0, Math.trunc(Number.isFinite(index) ? index : 0)));
     const s = this.status;
+    this.attempt?.invalidate();
     if ((s === 'playing' || s === 'count-in') && this.run) {
       this.releaseAll();
       this.startRun(this.startRelFor(k), s === 'count-in' && this.settings.countIn);
@@ -711,6 +749,7 @@ export class PracticeSession {
    */
   private pauseInternal(keepMonitor = true): void {
     const s = this.status;
+    this.attempt?.invalidate();
     if ((s === 'playing' || s === 'count-in') && this.run) {
       const run = this.livePass(this.run);
       if (s === 'playing') {
@@ -737,6 +776,7 @@ export class PracticeSession {
   /** Stops playback without moving the marker (used when the sequence or mode changes). */
   private haltPlayback(): void {
     this.playToken++;
+    this.attempt = null;
     this.run = null;
     this.followRestartAt = null;
     this.countInRemaining = null;
@@ -812,6 +852,32 @@ export class PracticeSession {
     return 1;
   }
 
+  /** Use the existing run clock for every click, including beats during long holds and rests. */
+  private pulseClicks(anchor: number, from: number): Click[] {
+    if (!this.metronome) return [];
+    const clicks: Click[] = [];
+    const timeline = this.timeline();
+    if (timeline.mode === 'steady') {
+      timeline.times.forEach((time, index) => {
+        if (time < from - EPS) return;
+        const downbeat = this.seq.steps[index - 1]?.occ !== this.seq.steps[index].occ;
+        clicks.push({ when: anchor + time, accent: downbeat });
+      });
+    } else {
+      const tempo = this.score.tempo;
+      const origin = tickToSeconds(tempo, this.seq.startTick);
+      for (const bar of this.score.measures) {
+        if (bar.startTick < this.seq.startTick || bar.startTick >= this.seq.endTick) continue;
+        const beat = this.quartersPerBeatAt(bar.startTick) * tempo.ticksPerQuarter;
+        for (let offset = 0; offset < bar.durationTicks; offset += beat) {
+          const time = (tickToSeconds(tempo, bar.startTick + offset) - origin) / timeline.speed;
+          if (time >= from - EPS) clicks.push({ when: anchor + time, accent: offset === 0 });
+        }
+      }
+    }
+    return clicks;
+  }
+
   /**
    * Note events for playback starting at `startRel`. Presses that start
    * later play normally; presses already held at the start point sound again
@@ -878,7 +944,9 @@ export class PracticeSession {
     }
     const first = now + lead;
     const beat = withCountIn ? this.countInBeat(rel, tl.times) : 0;
-    const clicks = withCountIn ? Array.from({ length: COUNT_IN_BEATS }, (_, j) => first + j * beat) : [];
+    const countClicks = withCountIn
+      ? Array.from({ length: COUNT_IN_BEATS }, (_, j) => ({ when: first + j * beat, accent: j === 0 }))
+      : [];
     const startAt = withCountIn ? first + COUNT_IN_BEATS * beat : first;
     const run: Run = {
       clock,
@@ -894,7 +962,7 @@ export class PracticeSession {
       events: this.buildEvents(tl.times, rel, minHold),
       nextEvent: 0,
       nextMidiEvent: 0,
-      clicks,
+      clicks: this.metronome ? countClicks.concat(this.pulseClicks(startAt - rel, rel)) : countClicks,
       nextClick: 0,
       next: null,
     };
@@ -926,6 +994,7 @@ export class PracticeSession {
    */
   private reanchor(release = true): void {
     if (!this.run) return;
+    this.attempt?.invalidate();
     const run = this.livePass(this.run);
     const countingIn = this.status === 'count-in';
     const rel = countingIn
@@ -980,10 +1049,10 @@ export class PracticeSession {
       pass.clock = to;
       pass.anchor += offset;
       pass.startAt += offset;
-      pass.clicks = pass.clicks.map((c) => c + offset);
+      for (const click of pass.clicks) click.when += offset;
       if (!toSampler) continue;
       let c = 0;
-      while (c < pass.clicks.length && pass.clicks[c] < now) c++;
+      while (c < pass.clicks.length && pass.clicks[c].when < now) c++;
       pass.nextClick = c;
       let e = 0;
       while (e < pass.events.length && pass.anchor + pass.events[e].t < now) e++;
@@ -1012,7 +1081,10 @@ export class PracticeSession {
     if (now < run.startAt) {
       if (this.status === 'count-in') {
         let sounded = 0;
-        for (const c of run.clicks) if (c <= now) sounded++;
+        for (const click of run.clicks) {
+          if (click.when > now) break;
+          sounded++;
+        }
         this.countInRemaining = COUNT_IN_BEATS - Math.max(0, sounded - 1);
       }
       return;
@@ -1075,7 +1147,7 @@ export class PracticeSession {
       events: this.buildEvents(prev.times, 0),
       nextEvent: 0,
       nextMidiEvent: 0,
-      clicks: [],
+      clicks: this.pulseClicks(anchor, 0),
       nextClick: 0,
       next: null,
     };
@@ -1088,11 +1160,11 @@ export class PracticeSession {
     // Each cursor moves past its item before the sampler is called, and an
     // item the sampler throws on is skipped, so one bad item can never stall
     // the scheduler by being retried on every tick.
-    while (run.nextClick < run.clicks.length && run.clicks[run.nextClick] <= horizon) {
-      const i = run.nextClick++;
+    while (run.nextClick < run.clicks.length && run.clicks[run.nextClick].when <= horizon) {
+      const click = run.clicks[run.nextClick++];
       if (toSampler) {
         try {
-          this.sampler.click(run.clicks[i], i === 0);
+          this.sampler.click(click.when, click.accent);
         } catch {
           // Skipped: a missing click is harmless.
         }
@@ -1244,7 +1316,9 @@ export class PracticeSession {
     // From the marker, unless the passage is finished or nothing is left to
     // strike from there (paused in the loop gap, or on the closing release).
     const fromMarker = this.status !== 'finished' && this.attackAtOrAfter(this.stepIndex);
-    this.startFollow(fromMarker ? this.stepIndex : 0);
+    const step = fromMarker ? this.stepIndex : 0;
+    this.beginAttempt(step);
+    this.startFollow(step);
   }
 
   /**
@@ -1311,6 +1385,17 @@ export class PracticeSession {
       } else if (ev.type === 'noteon' && ev.velocity > 0) {
         if (!this.physical.has(ev.midi)) {
           this.physical.add(ev.midi);
+          if (this.attempt) {
+            if (this.status === 'waiting') {
+              this.attempt.followStrike(ev.midi, this.stepIndex);
+            } else if (this.run) {
+              // MIDI timestamps use performance.now(). Move back from the run
+              // clock by the delivery lag, even if the marker hasn't updated yet.
+              const lag = Math.max(0, this.nowMs() - ev.time) / 1000;
+              const elapsed = this.clockNow(this.run.clock) - this.run.anchor - lag;
+              if (elapsed < this.run.duration) this.attempt.timedStrike(ev.midi, elapsed);
+            }
+          }
           if (monitor) {
             // "Hear my playing" may be on from a stored setting with no gesture
             // having started browser audio yet. The page has had one (Connect
@@ -1352,6 +1437,7 @@ export class PracticeSession {
       const connected = this.midi.inputConnected;
       const id = this.midi.selectedInputId;
       const lost = this.lastInputConnected && (!connected || id !== this.lastInputId);
+      if (lost || connected !== this.lastInputConnected) this.attempt?.invalidate();
       this.lastInputConnected = connected;
       this.lastInputId = id;
       this.midiInputName = this.readInputName();
@@ -1535,7 +1621,14 @@ export class PracticeSession {
       fn();
     } finally {
       this.depth--;
-      if (this.depth === 0) this.refresh();
+      if (this.depth === 0) {
+        // Publish the finished state before reporting the pass. A subscriber
+        // can read the final snapshot or start another attempt immediately.
+        const completed = this.status === 'finished' ? this.attempt : null;
+        if (completed) this.attempt = null;
+        this.refresh();
+        if (completed) this.onAssessment?.(completed.result());
+      }
     }
   }
 

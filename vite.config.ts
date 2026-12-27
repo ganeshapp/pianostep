@@ -10,8 +10,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
-    // One chunk by design (about 0.5 MB: React, the score reader, the app and
-    // the catalog), loaded once and then cached; warn only if it grows well past that.
+    // React, the score reader and the catalog share the main bundle (~0.5 MB).
+    // Learn and the piece-specific lesson suggestions load on demand.
     chunkSizeWarningLimit: 650,
   },
 });
