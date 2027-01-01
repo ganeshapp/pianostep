@@ -5,7 +5,7 @@ import './notation.css';
 export interface TokenProps {
   hand: Hand;
   token: NoteToken;
-  /** A suggested finger in a lesson, 1 (thumb) through 5 (little finger). */
+  /** A score marking or lesson suggestion, 1 (thumb) through 5 (little finger). */
   finger?: number;
 }
 

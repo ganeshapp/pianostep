@@ -427,6 +427,7 @@ function buildNotes(
       };
       if (d.cue) note.cue = true;
       if (d.velocity !== undefined) note.velocity = d.velocity;
+      if (d.finger !== undefined) note.finger = d.finger;
       if (!Number.isInteger(d.spelled.alter)) warnings.add('microtone-rounded', d.measureIndex);
       if (!isOnPiano(midi)) warnings.add('out-of-piano-range', d.measureIndex);
       notes.push(note);

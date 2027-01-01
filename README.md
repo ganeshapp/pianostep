@@ -88,6 +88,10 @@ The [course guide](docs/COURSE.md) lays out all 10 units, 50 lessons and
      in place, empty; the rows, the Starting setup line, the transport and the
      keyboard keep their size and place. The columns of notes do change: they
      are the steps of the hands you practise.
+   - **Show finger numbers** displays the score's fingerings beside the notes
+     and on the highlighted keys. It starts on for pieces with markings and
+     remembers your choice for each piece. Unmarked notes stay blank. If the
+     score has no finger numbers, the switch is disabled.
    - **Passage**: "From measure … to …", or click a measure number in the
      instructions to start or end a passage there. **Repeat** loops it.
    - **Listen** plays the piece at its written rhythm, with speed from

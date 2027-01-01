@@ -1,4 +1,4 @@
-import type { CellKind, Hand, HandCell } from '../../core/types';
+import type { CellKind, Hand, HandCell, NoteToken } from '../../core/types';
 import { cellAriaLabel, HAND_NAME, HOLD_GLYPH, REST_GLYPH } from './labels';
 import { Token } from './Token';
 import './notation.css';
@@ -7,12 +7,13 @@ export interface CellProps {
   hand: Hand;
   /** A missing cell means this hand does nothing at this step. */
   cell: HandCell | undefined;
+  showFingers?: boolean;
   /** Lessons spell out quiet steps, and optionally label each strike with its fingering. */
   lesson?: { holding: boolean; finger?: (midi: number) => number | undefined };
 }
 
 /** One hand's instruction for one step: a token stack, "—" or a rest dot. */
-export function Cell({ hand, cell, lesson }: CellProps) {
+export function Cell({ hand, cell, showFingers, lesson }: CellProps) {
   const kind: CellKind = cell?.kind ?? 'hold';
   if (kind === 'hold' || kind === 'rest' || !cell || cell.tokens.length === 0) {
     const glyphKind = kind === 'rest' ? 'rest' : 'hold';
@@ -34,6 +35,11 @@ export function Cell({ hand, cell, lesson }: CellProps) {
       </span>
     );
   }
+  function fingerFor(token: NoteToken) {
+    if (token.action === 'release') return undefined;
+    if (lesson) return lesson.finger?.(token.midi);
+    return showFingers ? token.finger : undefined;
+  }
   return (
     <span className={`nt-cell nt-cell--${kind}`} data-hand={hand}>
       {cell.tokens.map((t) => (
@@ -41,7 +47,7 @@ export function Cell({ hand, cell, lesson }: CellProps) {
           key={`${t.action}-${t.midi}`}
           hand={hand}
           token={t}
-          finger={t.action === 'release' ? undefined : lesson?.finger?.(t.midi)}
+          finger={fingerFor(t)}
         />
       ))}
     </span>

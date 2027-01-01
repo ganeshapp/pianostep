@@ -90,12 +90,12 @@ export function clipPresses(
 }
 
 const ascending = (a: number, b: number): number => a - b;
-const descending = (a: number, b: number): number => b - a;
-
-function token(midi: number, action: NoteToken['action'], repress: boolean, carried: boolean): NoteToken {
+function attackToken(press: KeyPress, action: 'press' | 'add', repress = false): NoteToken {
+  const { midi, carried, finger } = press;
   const t: NoteToken = { midi, label: midiToLabel(midi), action };
   if (repress) t.repress = true;
   if (carried) t.carried = true;
+  if (finger !== undefined) t.finger = finger;
   return t;
 }
 
@@ -105,9 +105,8 @@ function token(midi: number, action: NoteToken['action'], repress: boolean, carr
  */
 function cellFor(
   before: ReadonlySet<number>,
-  starts: ReadonlySet<number>,
+  starts: ReadonlyMap<number, KeyPress>,
   ends: ReadonlySet<number>,
-  carried: ReadonlySet<number>,
 ): HandCell {
   const continuing = [...before].filter((k) => !ends.has(k));
   if (starts.size === 0 && ends.size === 0) return { kind: 'hold', tokens: [] };
@@ -115,22 +114,22 @@ function cellFor(
   if (continuing.length === 0) {
     // Nothing survives this instant, so a plain stack says it all; a key that
     // ends and restarts here is struck again by the stack's implicit release.
-    const tokens = [...starts].sort(descending).map((k) => token(k, 'press', false, carried.has(k)));
+    const tokens = [...starts.values()].sort((a, b) => b.midi - a.midi).map((p) => attackToken(p, 'press'));
     return { kind: 'replace', tokens };
   }
   // Something keeps sounding: blue for what stops, red for what is struck.
   // A key that ends and restarts at the same instant is a rearticulation and
   // is written once, as a red re-press, never as blue + red.
-  const releases = [...ends].filter((k) => !starts.has(k)).map((k) => token(k, 'release', false, false));
-  const adds = [...starts].map((k) => token(k, 'add', before.has(k), carried.has(k)));
+  const releases = [...ends].filter((k) => !starts.has(k))
+    .map((midi): NoteToken => ({ midi, label: midiToLabel(midi), action: 'release' }));
+  const adds = [...starts.values()].map((p) => attackToken(p, 'add', before.has(p.midi)));
   const tokens = [...releases, ...adds].sort((a, b) => b.midi - a.midi);
   return { kind: 'change', tokens };
 }
 
 interface HandIndex {
-  starts: Map<number, Set<number>>;
+  starts: Map<number, Map<number, KeyPress>>;
   ends: Map<number, Set<number>>;
-  carried: Set<number>;
 }
 
 function addTo(map: Map<number, Set<number>>, tick: number, midi: number): void {
@@ -142,7 +141,8 @@ function addTo(map: Map<number, Set<number>>, tick: number, midi: number): void 
   set.add(midi);
 }
 
-const EMPTY: ReadonlySet<number> = new Set();
+const EMPTY_STARTS: ReadonlyMap<number, KeyPress> = new Map();
+const EMPTY_ENDS: ReadonlySet<number> = new Set();
 
 /**
  * Derives the action steps (§6, §7) for the selected hands and passage.
@@ -163,14 +163,15 @@ export function deriveSteps(
   const presses = clipPresses(score.presses, included, startTick, endTick);
 
   const index = new Map<Hand, HandIndex>();
-  for (const h of included) index.set(h, { starts: new Map(), ends: new Map(), carried: new Set() });
+  for (const h of included) index.set(h, { starts: new Map(), ends: new Map() });
   const tickSet = new Set<number>();
   for (const p of presses) {
     const hi = index.get(p.hand);
     if (!hi) continue;
-    addTo(hi.starts, p.startTick, p.midi);
+    const starts = hi.starts.get(p.startTick) ?? new Map<number, KeyPress>();
+    starts.set(p.midi, p);
+    hi.starts.set(p.startTick, starts);
     addTo(hi.ends, p.endTick, p.midi);
-    if (p.carried) hi.carried.add(p.midi);
     tickSet.add(p.startTick);
     tickSet.add(p.endTick);
   }
@@ -193,16 +194,14 @@ export function deriveSteps(
     for (const h of included) {
       const hi = index.get(h)!;
       const before = held.get(h)!;
-      const starts = hi.starts.get(tick) ?? EMPTY;
-      const ends = hi.ends.get(tick) ?? EMPTY;
-      // Carried presses always start at the passage start, the first tick.
-      const carried = tick === startTick ? hi.carried : EMPTY;
-      step.cells[h] = cellFor(before, starts, ends, carried);
-      step.attacks[h] = [...starts].sort(ascending);
+      const starts = hi.starts.get(tick) ?? EMPTY_STARTS;
+      const ends = hi.ends.get(tick) ?? EMPTY_ENDS;
+      step.cells[h] = cellFor(before, starts, ends);
+      step.attacks[h] = [...starts.keys()].sort(ascending);
       step.releases[h] = [...ends].sort(ascending);
       step.heldBefore[h] = [...before].sort(ascending);
       const after = new Set([...before].filter((k) => !ends.has(k)));
-      for (const k of starts) after.add(k);
+      for (const k of starts.keys()) after.add(k);
       held.set(h, after);
       step.heldAfter[h] = [...after].sort(ascending);
       if (starts.size > 0) step.releaseOnly = false;

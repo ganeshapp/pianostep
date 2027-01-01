@@ -175,6 +175,7 @@ export function sanitizeSettings(raw: unknown): PracticeSettings {
     loop: bool(raw.loop, d.loop),
     sound: bool(raw.sound, d.sound),
     countIn: bool(raw.countIn, d.countIn),
+    showFingers: bool(raw.showFingers, d.showFingers),
     monitorInput: bool(raw.monitorInput, d.monitorInput),
     midiOutputId: stringOrNull(raw.midiOutputId, d.midiOutputId),
     midiInputId: stringOrNull(raw.midiInputId, d.midiInputId),

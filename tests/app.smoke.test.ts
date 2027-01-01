@@ -398,6 +398,60 @@ describe('App: library', () => {
 });
 
 describe('App: practice page', () => {
+  const fingerSwitch = () => container.querySelector<HTMLInputElement>('.ps-finger-option input')!;
+  const keyFinger = (midi: number) => container.querySelector(`.kb-key[data-midi="${midi}"] .kb-finger`)?.textContent;
+
+  it('shows printed fingers on keys and steps, keeps held fingers and remembers the switch per piece', async () => {
+    const id = 'first-page-vaseegara-beginner';
+    renderApp(`#/piece/${id}`);
+    await until('the marked score', () => !!fingerSwitch());
+    expect(fingerSwitch().labels?.[0].textContent).toBe('Show finger numbers');
+    expect(fingerSwitch().checked).toBe(true);
+    expect(fingerSwitch().disabled).toBe(false);
+    expect(columnTokens(0, 'R')).toEqual(['Right hand: press E5, finger 4']);
+    expect(columnTokens(0, 'L')).toEqual(['Left hand: press A3, finger 1']);
+    expect(keyFinger(76)).toBe('4');
+    expect(keyFinger(57)).toBe('1');
+    act(() => button('Next step').click());
+    expect(keyFinger(57)).toBe('1');
+    act(() => fingerSwitch().click());
+    expect(text()).toContain('Step 2 of');
+    expect(container.querySelector('.kb-finger, .kb-guide, .nt-token__finger')).toBeNull();
+    expect(columnTokens(1, 'R')).toEqual(['Right hand: press E5']);
+    await go('#/');
+    await until('the library', () => !!builtinCards().length);
+    expect(loadPieceState(id)?.settings.showFingers).toBe(false);
+    await go(`#/piece/${id}`);
+    await until('the saved piece', () => !!fingerSwitch());
+    expect(fingerSwitch().checked).toBe(false);
+    act(() => fingerSwitch().click());
+    expect(keyFinger(76)).toBe('4');
+    expect(keyFinger(57)).toBe('1');
+  });
+
+  it('disables finger numbers on scores with no markings', async () => {
+    renderApp('#/piece/first-page-kal-ho-naa-ho-beginner');
+    await until('the unmarked piece', () => !!fingerSwitch());
+    expect(fingerSwitch().disabled).toBe(true);
+    expect(fingerSwitch().checked).toBe(false);
+    expect(fingerSwitch().getAttribute('aria-description')).toContain('No finger numbers');
+    expect(container.querySelector('.kb-finger, .kb-guide, .nt-token__finger')).toBeNull();
+  });
+
+  it('uses the same controls for imports and leaves the unmarked hand blank', async () => {
+    const data = readFileSync(join(ROOT, 'public/first-pages/raja-raja-cholan-naan-easy.musicxml'), 'utf8');
+    const piece = await importFile(new File([data], 'practice.musicxml'));
+    renderApp(`#/piece/${piece.id}`);
+    await until('the imported piece', () => !!fingerSwitch());
+    expect(fingerSwitch().checked).toBe(true);
+    expect(text()).toContain('Right hand only');
+    expect(keyFinger(69)).toBe('3');
+    expect(container.querySelector('.tl__row--L .nt-token__finger, .kb-finger[data-hand="L"]')).toBeNull();
+    act(() => container.querySelector<HTMLInputElement>('input[type="radio"][value="L"]')!.click());
+    expect(container.querySelector('.kb-finger, .kb-guide, .nt-token__finger')).toBeNull();
+    expect(fingerSwitch().disabled).toBe(false);
+  });
+
   it('renders the practice page skeleton and timeline tokens for a mocked prepared score', async () => {
     const loads: string[] = [];
     fakes.load = (id) => {

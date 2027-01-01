@@ -35,6 +35,7 @@
 
 .kb-guide {
   display: flex;
+  margin: 0;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px 12px;

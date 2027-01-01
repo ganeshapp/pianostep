@@ -73,6 +73,7 @@ interface ColumnProps {
   measure: MeasureStart | null;
   measureLabel: string | null;
   lesson?: LessonNotation;
+  showFingers: boolean;
   nextTick: number;
   endTick: number;
   menuOpenForOcc: number | null;
@@ -94,6 +95,7 @@ const Column = memo(function Column({
   measure,
   measureLabel,
   lesson,
+  showFingers,
   nextTick,
   endTick,
   menuOpenForOcc,
@@ -157,6 +159,7 @@ const Column = memo(function Column({
                 <Cell
                   hand={hand}
                   cell={step.cells[hand]}
+                  showFingers={showFingers}
                   lesson={lesson && {
                     holding: Boolean(step.heldAfter[hand]?.length),
                     finger: lesson.showFingers ? (midi) => lesson.fingerAt(step.tick, hand, midi) : undefined,
@@ -272,6 +275,8 @@ export interface TimelineProps {
   onPassageEnd?: (occ: number) => void;
   /** Learn drills use beat counts instead of passage menus and omit unused hand rows. */
   lesson?: LessonNotation;
+  /** Show the score's printed finger numbers. Lessons use their own suggestions. */
+  showFingers?: boolean;
   colWidth?: number;
   /** Shown instead of columns when the sequence has no steps. */
   emptyMessage?: string;
@@ -302,6 +307,7 @@ export function Timeline({
   onPassageStart,
   onPassageEnd,
   lesson,
+  showFingers = false,
   colWidth: customWidth,
   emptyMessage = 'Nothing to play here.',
   browsable = true,
@@ -833,6 +839,7 @@ export function Timeline({
             : null
         }
         lesson={lesson}
+        showFingers={showFingers}
         nextTick={steps[i + 1]?.tick ?? sequence.endTick}
         endTick={sequence.endTick}
         menuOpenForOcc={measure && menu?.occ === measure.occ ? menu.occ : null}

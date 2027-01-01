@@ -79,7 +79,7 @@
   overflow: visible;
 }
 
-/* In lessons the finger sits beside its own note, including within a chord.
+/* The finger sits beside its own note, including within a chord.
    Keep the add/release symbol directly underneath the note itself. */
 .nt-token--numbered {
   display: inline-grid;
@@ -91,6 +91,11 @@
 /* Line up a chord's finger column whether or not each key has a sharp. */
 .nt-token--numbered:not(:only-child) {
   grid-template-columns: 3.1ch 20px;
+}
+
+/* Keep unmarked keys aligned with their neighbours in a partially numbered chord. */
+.tl-box:not(.tl-box--lesson) .nt-cell:has(> .nt-token--numbered) > .nt-token:not(.nt-token--numbered) {
+  margin-inline-end: 25px; /* finger and gap */
 }
 
 .nt-token__finger {

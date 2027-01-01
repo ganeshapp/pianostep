@@ -604,6 +604,7 @@ export function buildPerformanceNotes(
         endTick: end,
       };
       if (n.velocity !== undefined) pn.velocity = n.velocity;
+      if (n.finger !== undefined) pn.finger = n.finger;
       out.push(pn);
       // The key is struck afresh, so no earlier tie may bridge past this point.
       const pending = open.get(tieKey);

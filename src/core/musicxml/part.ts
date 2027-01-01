@@ -32,6 +32,7 @@ export interface DraftNote {
   chord: boolean;
   tuplet: boolean;
   velocity?: number;
+  finger?: number;
   printed: boolean;
   /**
    * The note asks for zero loudness (`dynamics="0"`): the file's own playback
@@ -134,6 +135,8 @@ interface NoteFields {
   hasTie: boolean;
   tiedStart: boolean;
   tiedStop: boolean;
+  /** Undefined if missing, null for incompatible marks on one note. */
+  finger?: number | null;
   voice: string;
   staff: number;
   tuplet: boolean;
@@ -244,6 +247,16 @@ function scanNotations(el: Element, f: NoteFields): void {
         const on = nameOf(o);
         if (on === 'tremolo') f.tremolo = true;
         else if (ORNAMENTS.has(on)) f.ornament = true;
+      }
+    } else if (name === 'technical' && attr(el, 'print-object') !== 'no' && attr(c, 'print-object') !== 'no') {
+      for (const mark of childElements(c)) {
+        if (nameOf(mark) !== 'fingering' || attr(mark, 'print-object') === 'no') continue;
+        // Alternatives and finger changes during a held note are not the initial strike.
+        if ((attr(mark, 'alternate') ?? 'no') !== 'no' || (attr(mark, 'substitution') ?? 'no') !== 'no') continue;
+        const value = textOf(mark).trim();
+        if (!/^[1-5]$/.test(value) || childElements(mark).length) continue;
+        const finger = Number(value);
+        f.finger = f.finger === undefined || f.finger === finger ? finger : null;
       }
     } else if (name === 'arpeggiate') {
       f.arpeggiate = true;
@@ -579,6 +592,7 @@ export class PartReader {
     // practised, so it sounds at the loudness around it, never at velocity 1.
     const velocity = muted ? this.velocity : (dynamicsToVelocity(attr(el, 'dynamics')) ?? this.velocity);
     if (velocity !== undefined) draft.velocity = velocity;
+    if (draft.printed && f.finger != null) draft.finger = f.finger;
     const notations: WarningCode[] = [];
     if (f.tremolo) notations.push('tremolo-not-expanded');
     if (f.arpeggiate) notations.push('arpeggio-not-rolled');

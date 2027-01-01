@@ -191,6 +191,8 @@ export interface SourceNote {
   tuplet: boolean;
   /** Notated <dynamics> velocity (0-127) if the file gives one via <sound dynamics> or note@dynamics. */
   velocity?: number;
+  /** Unambiguous printed piano fingering (thumb = 1 through little finger = 5). */
+  finger?: number;
   /**
    * Notes drawn with print-object="no" still sound but are flagged. The one
    * exception is made after hand assignment: a hidden note that repeats a key
@@ -289,6 +291,8 @@ export interface PerformanceNote {
   startTick: number;
   endTick: number;
   velocity?: number;
+  /** Finger at the attack. A tie continuation does not start a new press. */
+  finger?: number;
 }
 
 /**
@@ -307,6 +311,8 @@ export interface KeyPress {
   /** PerformanceNote ids that this press realises. */
   noteIds: string[];
   velocity?: number;
+  /** Written attack finger, omitted if simultaneous voices disagree. */
+  finger?: number;
   /** Set on passage-clipped presses that were already held before the passage start. */
   carried?: boolean;
 }
@@ -370,6 +376,8 @@ export interface NoteToken {
   repress?: boolean;
   /** Press carried in from before the passage start (part of the starting setup). */
   carried?: boolean;
+  /** Only for presses or additions with a printed finger number. */
+  finger?: number;
 }
 
 /**
@@ -447,6 +455,8 @@ export interface PracticeSettings {
   sound: boolean;
   /** Short count-in clicks before Listen/Steady playback starts or loops. */
   countIn: boolean;
+  /** Display finger numbers supplied in this piece, when available. */
+  showFingers: boolean;
   /** Follow me: hear the connected piano's input through the browser sampler. */
   monitorInput: boolean;
   /** Optional MIDI output device for "Play through connected piano" (null = off). */
@@ -463,6 +473,7 @@ export const DEFAULT_SETTINGS: PracticeSettings = {
   loop: false,
   sound: true,
   countIn: false,
+  showFingers: true,
   monitorInput: false,
   midiOutputId: null,
   midiInputId: null,

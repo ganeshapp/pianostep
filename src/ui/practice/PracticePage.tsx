@@ -27,7 +27,7 @@ import { KeyAudition } from '../keyboard/audition';
 import { Keyboard } from '../keyboard/Keyboard';
 import { NotationLegend } from '../notation/Legend';
 import { Timeline } from '../notation/Timeline';
-import { ControlsBar } from './ControlsBar';
+import { ControlsBar, Switch } from './ControlsBar';
 import { MidiNotice } from './ConnectPiano';
 import { DiagnosticsDialog } from './DiagnosticsDialog';
 import { useMidiConnection } from './midiConnection';
@@ -363,6 +363,29 @@ function PracticeView({ pieceId, piece, session, wantsFollow }: PracticeViewProp
 
   const wholeKeys = useMemo(() => wholePieceKeys(prepared), [prepared]);
   const bothHands = useBothHandsSequence(prepared, sequence, settings.range);
+  // Availability belongs to the score, even if the current passage has no markings.
+  const markedHands = useMemo(
+    () => new Set(prepared.presses.filter((p) => p.finger !== undefined).map((p) => p.hand)),
+    [prepared],
+  );
+  const showFingers = markedHands.size > 0 && settings.showFingers;
+  const fingerHint = !markedHands.size
+    ? 'No finger numbers in this score'
+    : markedHands.size === 1
+      ? markedHands.has('R') ? 'Right hand only' : 'Left hand only'
+      : undefined;
+  const fingers = useMemo(() => {
+    if (!showFingers || !sequence.hands.some((hand) => markedHands.has(hand))) return;
+    const tick = sequence.steps[snapshot.stepIndex]?.tick;
+    if (tick === undefined) return;
+    // A held key keeps its number while the other hand moves.
+    const active: Record<Hand, Record<number, number>> = { R: {}, L: {} };
+    for (const p of sequence.presses) {
+      if (p.startTick > tick) break;
+      if (p.finger && tick < p.endTick) active[p.hand][p.midi] = p.finger;
+    }
+    return active;
+  }, [showFingers, markedHands, sequence, snapshot.stepIndex]);
   const audition = useMemo(() => new KeyAudition(sampler), []);
   useEffect(() => () => audition.releaseAll(), [audition]);
 
@@ -421,10 +444,25 @@ function PracticeView({ pieceId, piece, session, wantsFollow }: PracticeViewProp
         <section className="ps-notes" aria-label="Notes">
           <div className="ps-notes__head">
             <NotationLegend />
+            <div className="ps-finger-option">
+              <Switch
+                label="Show finger numbers"
+                disabled={!markedHands.size}
+                checked={showFingers}
+                hint={fingerHint ?? 'Use the finger numbers written in the score'}
+                onChange={(showFingers) => session.updateSettings({ showFingers })}
+              />
+              {fingerHint && (
+                <span className="ps-finger-hint" aria-hidden="true">
+                  {markedHands.size ? fingerHint : 'None in score'}
+                </span>
+              )}
+            </div>
           </div>
           <StartingSetup bothHands={bothHands} practising={sequence.hands} />
           <Timeline
             sequence={sequence}
+            showFingers={showFingers}
             layoutSequence={bothHands}
             measures={prepared.measures}
             stepIndex={snapshot.stepIndex}
@@ -441,6 +479,7 @@ function PracticeView({ pieceId, piece, session, wantsFollow }: PracticeViewProp
         <TransportBar snapshot={snapshot} actions={actions} getPassageTime={getPassageTime} />
 
         <Keyboard
+          fingers={fingers}
           frameKeys={fitWholePiece ? wholeKeys : bothHands.usedKeys}
           labelKeys={bothHands.usedKeys}
           expected={snapshot.expected}

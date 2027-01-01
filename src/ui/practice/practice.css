@@ -780,9 +780,24 @@
 
 .ps-notes__head {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
+  gap: 8px 16px;
   min-height: 20px;
   padding: 0 4px;
+}
+
+.ps-finger-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.ps-finger-hint {
+  font-size: 13px;
+  color: var(--subtle, #6c6458);
 }
 
 .ps-start-setup {

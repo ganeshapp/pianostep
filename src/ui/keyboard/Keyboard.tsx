@@ -203,7 +203,9 @@ function KeyShape({
     }
   }
 
-  const hand = highlight?.R ? 'R' : highlight?.L ? 'L' : null;
+  const hand = highlight?.R && highlight.L && fingers?.L?.[rect.midi] && !fingers.R?.[rect.midi]
+    ? 'L'
+    : highlight?.R ? 'R' : highlight?.L ? 'L' : null;
   const finger = hand && !wrong ? fingers?.[hand]?.[rect.midi] : undefined;
   const guide = lesson || finger !== undefined;
   // Reserve both positions even when no MIDI key is down, so the guide stays still.
@@ -695,6 +697,7 @@ export function Keyboard({
           </div>
         )}
       </div>
+      {!lesson && fingers && <FingerGuide hands={hands} />}
     </section>
   );
 }

@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Hand, HandCell, NoteToken } from '../src/core/types';
 import { Cell } from '../src/ui/notation/Cell';
 import { CARRIED_TITLE, HOLD_GLYPH, REST_GLYPH, tokenAriaLabel } from '../src/ui/notation/labels';
+import { Timeline } from '../src/ui/notation/Timeline';
 import { Token } from '../src/ui/notation/Token';
+import { buildSequence } from './helpers/stepBuilder';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -191,5 +193,38 @@ describe('Cell', () => {
   it('treats a missing cell as no change', () => {
     const el = renderCell('R', undefined);
     expect(el.querySelector('.nt-glyph')?.getAttribute('aria-label')).toBe('Right hand: no change');
+  });
+});
+
+describe('Library timeline', () => {
+  it('toggles only marked strikes, preserving partial chords and passage controls', () => {
+    const sequence = buildSequence({
+      steps: [{ R: 'C4 E4', L: 'C3' }, { R: '-E4 +F#4' }, { R: '.', L: '.' }],
+    });
+    sequence.steps[0].cells.R!.tokens[0].finger = 3;
+    sequence.steps[0].cells.L!.tokens[0].finger = 5;
+    // The release must stay unnumbered even if the data includes a finger.
+    for (const token of sequence.steps[1].cells.R!.tokens) token.finger = 4;
+    const noop = () => {};
+    const props = {
+      sequence, measures: [], stepIndex: 0, getPosition: () => 0,
+      onSeek: noop, onPassageStart: noop, onPassageEnd: noop,
+    };
+    render(createElement(Timeline, props));
+    expect(container.querySelector('.nt-token__finger')).toBeNull();
+    render(createElement(Timeline, { ...props, showFingers: true }));
+    expect(container.querySelector('.tl__measure')).not.toBeNull();
+    expect(container.querySelector('.nt-glyph--hold')).not.toBeNull();
+    expect([...container.querySelectorAll('.nt-token__finger')].map((el) => el.textContent)).toEqual(['3', '5', '4']);
+    expect([...container.querySelectorAll('.nt-token')].map((el) => el.getAttribute('aria-label'))).toEqual([
+      'Right hand: press E4, finger 3',
+      'Right hand: press C4',
+      'Left hand: press C3, finger 5',
+      'Right hand: add F sharp 4, keep other keys held, finger 4',
+      'Right hand: release E4 only',
+    ]);
+    render(createElement(Timeline, { ...props, showFingers: false }));
+    expect(container.querySelector('.nt-token__finger')).toBeNull();
+    expect(container.querySelector('.nt-token[aria-label*="finger"]')).toBeNull();
   });
 });

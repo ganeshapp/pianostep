@@ -80,6 +80,10 @@ export function buildKeyPresses(
         noteIds: unison.map((n) => n.id),
       };
       if (velocities.length) press.velocity = Math.max(...velocities);
+      const finger = unison.find((n) => n.finger !== undefined)?.finger;
+      if (finger !== undefined && unison.every((n) => n.finger === undefined || n.finger === finger)) {
+        press.finger = finger;
+      }
       presses.push(press);
       previous = press;
     }

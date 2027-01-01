@@ -44,7 +44,7 @@ const HANDS: readonly SegmentOption<HandSelection>[] = [
   { value: 'L', label: 'Left hand' },
 ];
 
-function Switch({
+export function Switch({
   label,
   checked,
   onChange,
@@ -63,6 +63,7 @@ function Switch({
       <input
         type="checkbox"
         role="switch"
+        aria-description={hint}
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
