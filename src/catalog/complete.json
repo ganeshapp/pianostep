@@ -1,0 +1,28 @@
+[
+  {
+    "id": "one-punch-man-main-theme-ballad",
+    "title": "One Punch Man's Main Theme (Ballad)",
+    "composer": null,
+    "arrangement": "",
+    "file": "complete/one-punch-man-main-theme-ballad.musicxml",
+    "sha256": "d8781d9a12d9d2bd6e2f15122d26ba8f9200f23ce448c936c7ec7755207e238b",
+    "upstreamUrl": "",
+    "rightsInFile": null,
+    "attribution": "",
+    "difficulty": {
+      "level": "Intermediate",
+      "basis": "library"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 62,
+      "performanceMeasures": 62,
+      "notes": 572,
+      "durationSec": 165.3,
+      "lowest": "D2",
+      "highest": "D6"
+    },
+    "notes": []
+  }
+]

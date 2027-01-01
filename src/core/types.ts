@@ -516,10 +516,11 @@ export interface DifficultyInfo {
   /**
    * source    – an identifiable external classification of this exact arrangement
    * in-file   – the arrangement's own score text states a level (e.g. credit "Intermediate")
+   * library   – level selected for this arrangement in the Piano Step library
    * estimated – app heuristic; must be shown as "Estimated"
    * none      – Unrated
    */
-  basis: 'source' | 'in-file' | 'estimated' | 'none';
+  basis: 'source' | 'in-file' | 'library' | 'estimated' | 'none';
   /** Original label or grade text as published by the source. */
   originalLabel?: string;
   sourceName?: string;

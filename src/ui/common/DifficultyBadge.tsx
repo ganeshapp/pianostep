@@ -12,6 +12,7 @@ const METER: Record<Difficulty, string> = {
 const BASIS_LABEL: Record<DifficultyInfo['basis'], string> = {
   source: 'Published rating',
   'in-file': 'Stated in the score',
+  library: 'Library rating',
   estimated: 'Estimated',
   none: 'Not rated',
 };
@@ -19,6 +20,7 @@ const BASIS_LABEL: Record<DifficultyInfo['basis'], string> = {
 const BASIS_DESCRIPTION: Record<DifficultyInfo['basis'], string> = {
   source: 'Taken from a published rating of this exact arrangement.',
   'in-file': 'The arrangement’s own sheet music names this level.',
+  library: 'This level was chosen for this arrangement in the Piano Step library.',
   estimated: 'Estimated by this app from the notes. It is not an official rating.',
   none: 'No published rating was found for this arrangement.',
 };

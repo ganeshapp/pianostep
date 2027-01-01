@@ -1,12 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { generateFirstPages } from '../scripts/build-first-pages';
+import { generateSheets } from '../scripts/build-sheets';
 import { getCatalog } from '../src/catalog/loader';
 import { filterCatalog } from '../src/ui/library/filter';
 import firstPages from '../src/catalog/first-pages.json';
+import complete from '../src/catalog/complete.json';
+
+describe('Complete sheet music', () => {
+  it('lists the entire One Punch Man ballad under the library’s Intermediate rating', () => {
+    expect(complete).toEqual(generateSheets('complete'));
+    const matches = filterCatalog(getCatalog(), 'One Punch Man', 'Intermediate', false).entries;
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toMatchObject({
+      id: 'one-punch-man-main-theme-ballad',
+      title: "One Punch Man's Main Theme (Ballad)",
+      difficulty: { level: 'Intermediate', basis: 'library' },
+      readiness: 'ready',
+      stats: { measures: 62, performanceMeasures: 62, notes: 572, durationSec: 165.3 },
+    });
+    expect(matches[0].notes).not.toContain('First page only');
+  });
+});
 
 describe('Indian film music', () => {
   it('keeps the built-in catalog in sync with playable first-page scores', () => {
-    const scores = generateFirstPages();
+    const scores = generateSheets('first-pages');
     expect(firstPages).toEqual(scores);
     const catalog = getCatalog();
     expect(new Set(catalog.map((e) => e.id)).size).toBe(catalog.length);

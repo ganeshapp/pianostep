@@ -45,6 +45,7 @@ Other commands:
 | `npm run preview` | Serves the built `dist/` locally. |
 | `npm run catalog` | Regenerates the built-in catalog from `public/scores/*.mxl`, `catalog/metadata.json` and `catalog/difficulty.json`. |
 | `npm run catalog:first-pages` | Regenerates the Indian film music entries from `public/first-pages/*.musicxml`. |
+| `npm run catalog:complete` | Regenerates the complete piano arrangements from `public/complete/*.musicxml`. |
 
 ## Learning from the beginning
 
@@ -70,8 +71,8 @@ The [course guide](docs/COURSE.md) lays out all 10 units, 50 lessons and
 
 1. **Library.** It opens immediately. Search by title, composer or arrangement,
    or filter by difficulty: All, Beginner, Easy, Intermediate, Advanced or Unrated.
-   - The ⓘ next to a level shows where it came from: a public listing of that
-     exact arrangement, or the arrangement's own title ("per score").
+   - The ⓘ next to a level shows whether the rating came from a public listing,
+     the arrangement's own title ("per score") or the Piano Step library.
    - "Needs review" marks pieces where the app had to make an assumption,
      such as notes written on the other hand's staff. They still play. The
      reasons are listed on the card and in **More → About this arrangement**.
@@ -203,8 +204,15 @@ Read the licensing notes below before publishing.
 
 ## Built-in library
 
-The library includes 18 first-page excerpts of Indian film music alongside
-the original 64 pieces. The excerpts keep the title, difficulty and credits
+The original 64 pieces are joined by 18 first-page excerpts of Indian film
+music and the complete *One Punch Man's Main Theme (Ballad)*.
+
+Complete arrangements go in `public/complete/`. To assign a library rating,
+add the filename without the extension to `LIBRARY_LEVELS` in
+`scripts/build-sheets.ts`. Run `npm run catalog:complete` and commit the
+MusicXML files and `src/catalog/complete.json` together.
+
+The excerpts keep the title, difficulty and credits
 from each score. To update this collection, add or remove a lowercase
 hyphenated `.musicxml` file under `public/first-pages/` and run
 `npm run catalog:first-pages`. Each score needs a title ending in

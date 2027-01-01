@@ -62,6 +62,7 @@ const catalogFixture = vi.hoisted(() => {
 
 vi.mock('../src/catalog/catalog.json', () => ({ default: catalogFixture }));
 vi.mock('../src/catalog/first-pages.json', () => ({ default: [] }));
+vi.mock('../src/catalog/complete.json', () => ({ default: [] }));
 
 import { builtinFileUrl, getCatalog, getCatalogEntry, isAbortError, loadPiece } from '../src/catalog/loader';
 import { importFile } from '../src/storage/imports';

@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "catalog": "tsx scripts/build-catalog.ts",
-    "catalog:first-pages": "node --import tsx scripts/build-first-pages.ts"
+    "catalog:first-pages": "node --import tsx scripts/build-sheets.ts first-pages",
+    "catalog:complete": "node --import tsx scripts/build-sheets.ts complete"
   },
   "dependencies": {
     "fflate": "^0.8.3",

@@ -6,6 +6,7 @@ import { getImportBytes, getImportMeta, isImportId } from '../storage/imports';
 import type { ImportedPieceMeta } from '../storage/imports';
 import catalogData from './catalog.json';
 import firstPages from './first-pages.json';
+import complete from './complete.json';
 
 export interface LoadedPiece {
   id: string;
@@ -50,10 +51,10 @@ function isUsableEntry(v: unknown): v is CatalogEntry {
 let catalog: CatalogEntry[] | null = null;
 let byId: Map<string, CatalogEntry> | null = null;
 
-/** Keep the two independently generated collections in one library. */
+/** Keep the independently generated collections in one library. */
 export function getCatalog(): CatalogEntry[] {
   if (!catalog) {
-    catalog = [catalogData, firstPages].flatMap((raw: unknown) =>
+    catalog = [catalogData, firstPages, complete].flatMap((raw: unknown) =>
       Array.isArray(raw) ? raw.filter(isUsableEntry).map(normalizeEntry) : [],
     );
   }

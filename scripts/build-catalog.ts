@@ -1119,6 +1119,7 @@ function code(file: string): string {
 const BASIS_LABEL: Record<DifficultyInfo['basis'], string> = {
   source: 'source',
   'in-file': 'per score',
+  library: 'library rating',
   estimated: 'estimated',
   none: 'none',
 };
