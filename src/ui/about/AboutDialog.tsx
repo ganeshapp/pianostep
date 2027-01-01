@@ -137,11 +137,15 @@ export function AboutDialog({ open, onClose, onDataCleared }: AboutDialogProps) 
         <section aria-labelledby="about-pieces">
           <h3 id="about-pieces">Built-in pieces</h3>
           <p>
-            The built-in pieces are MusicXML files copied unchanged from the{' '}
+            The original collection contains MusicXML files copied unchanged from the{' '}
             <ExternalLink href="https://github.com/musetrainer/library">MuseTrainer library</ExternalLink>, which
             describes itself as a public domain MusicXML library. Most are arrangements shared by MuseScore users. The
             compositions are mostly old and in the public domain, but individual arrangements may carry their own rights.
             See “About this arrangement” on each piece for its rights text and any notes.
+          </p>
+          <p>
+            The Indian film music collection contains first-page excerpts transcribed from printed piano scores.
+            The difficulty labels refer to these arrangements. Credits appear in “About this arrangement”.
           </p>
           <p>The app’s MIT licence covers its code only. It does not license any musical arrangement.</p>
           {rightsNotes.length > 0 && (

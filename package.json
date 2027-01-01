@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "catalog": "tsx scripts/build-catalog.ts"
+    "catalog": "tsx scripts/build-catalog.ts",
+    "catalog:first-pages": "node --import tsx scripts/build-first-pages.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3",

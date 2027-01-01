@@ -5,6 +5,7 @@
  * for the real ones. Built-in scores are "downloaded" from public/ through a
  * stubbed fetch, so the real loader, parser and preparer run.
  */
+import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { StrictMode, act, createElement } from 'react';
@@ -14,6 +15,8 @@ import { prepareScore } from '../src/core/model/prepare';
 import { parseMusicXml } from '../src/core/musicxml/parse';
 import type { CatalogEntry, MidiInputEvent } from '../src/core/types';
 import type { MidiDeviceInfo, MidiState } from '../src/midi/manager';
+import { importFile, listImports } from '../src/storage/imports';
+import { loadPieceState, saveGlobalPrefs, savePieceState, sanitizeSettings } from '../src/storage/prefs';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -335,6 +338,28 @@ describe('App: library', () => {
       container.querySelector('.card-import a')?.getAttribute('href'),
     );
     expect(text()).not.toContain('empty.xml');
+  });
+
+  it('shows an exact local copy once, keeps edits separate and carries over practice progress', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    const entry = catalog.find((e) => e.id === 'first-page-raja-raja-cholan-naan-easy')!;
+    const data = readFileSync(join(ROOT, 'public', entry.file), 'utf8');
+    const copy = await importFile(new File([data], 'same-file.musicxml'));
+    const other = await importFile(new File([data + '\n'], 'changed.musicxml'));
+    saveGlobalPrefs({ lastPieceId: copy.id });
+    const settings = sanitizeSettings({ hands: 'L' });
+    savePieceState(copy.id, { settings, stepTick: 48 });
+    renderApp('#/');
+    await until('the imported section', () => !!container.querySelector('#imports-heading'));
+    expect(container.querySelector('.local-copies summary')?.textContent).toContain('(1)');
+    expect(container.querySelectorAll('section[aria-labelledby="imports-heading"] .card-import')).toHaveLength(1);
+    expect(container.querySelector('section[aria-labelledby="imports-heading"] a')?.getAttribute('href')).toBe(
+      `#/piece/${other.id}`,
+    );
+    expect(container.querySelector('.continue-link')?.getAttribute('href')).toBe(`#/piece/${entry.id}`);
+    expect(loadPieceState(entry.id)).toEqual({ settings, stepTick: 48 });
+    expect(await listImports()).toHaveLength(2);
+    expect(fetchFromPublic).not.toHaveBeenCalled();
   });
 
   it('filters by search text and by difficulty chip', async () => {

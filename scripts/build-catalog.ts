@@ -11,6 +11,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOMParser as XmlDomParser } from '@xmldom/xmldom';
+import { DIFFICULTY_ORDER as LEVELS } from '../src/core/types';
 import type {
   CatalogEntry,
   Difficulty,
@@ -48,7 +49,6 @@ export const UNRATED: DifficultyInfo = {
   note: 'No public difficulty label found for this arrangement.',
 };
 
-const LEVELS: readonly Difficulty[] = ['Beginner', 'Intermediate', 'Advanced', 'Unrated'];
 const BASES: readonly DifficultyInfo['basis'][] = ['source', 'in-file', 'estimated', 'none'];
 const STATUSES: readonly InventoryRow['status'][] = ['included', 'duplicate', 'unsupported', 'non-solo-piano', 'review'];
 

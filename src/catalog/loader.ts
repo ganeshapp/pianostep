@@ -5,6 +5,7 @@ import { prepareScore } from '../core/model/prepare';
 import { getImportBytes, getImportMeta, isImportId } from '../storage/imports';
 import type { ImportedPieceMeta } from '../storage/imports';
 import catalogData from './catalog.json';
+import firstPages from './first-pages.json';
 
 export interface LoadedPiece {
   id: string;
@@ -49,11 +50,12 @@ function isUsableEntry(v: unknown): v is CatalogEntry {
 let catalog: CatalogEntry[] | null = null;
 let byId: Map<string, CatalogEntry> | null = null;
 
-/** Entries from the generated catalog.json, in file order. */
+/** Keep the two independently generated collections in one library. */
 export function getCatalog(): CatalogEntry[] {
   if (!catalog) {
-    const raw: unknown = catalogData;
-    catalog = Array.isArray(raw) ? raw.filter(isUsableEntry).map(normalizeEntry) : [];
+    catalog = [catalogData, firstPages].flatMap((raw: unknown) =>
+      Array.isArray(raw) ? raw.filter(isUsableEntry).map(normalizeEntry) : [],
+    );
   }
   return catalog;
 }

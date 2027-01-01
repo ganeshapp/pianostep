@@ -535,10 +535,12 @@ describe('inputs and small helpers', () => {
       $comment: 'ignored',
       'A.mxl': { level: 'Beginner', basis: 'source', originalLabel: 'easy', sourceName: 'MuseScore', checkedOn: '2026-10-02' },
       'B.mxl': { level: 'Intermediate', basis: 'in-file', originalLabel: 'Intermediate' },
+      'C.mxl': { level: 'Easy', basis: 'in-file', originalLabel: 'Easy' },
     });
-    expect(Object.keys(ok.records)).toEqual(['A.mxl', 'B.mxl']);
+    expect(Object.keys(ok.records)).toEqual(['A.mxl', 'B.mxl', 'C.mxl']);
+    expect(ok.records['C.mxl'].level).toBe('Easy');
     expect(ok.problems).toEqual(['A.mxl: difficulty basis "source" without a source URL or original label.']);
-    expect(() => parseDifficulty({ 'A.mxl': { level: 'Easy', basis: 'source' } })).toThrow(/level/);
+    expect(() => parseDifficulty({ 'A.mxl': { level: 'Expert', basis: 'source' } })).toThrow(/level/);
     expect(() => parseDifficulty({ 'A.mxl': { level: 'Unrated', basis: 'source' } })).toThrow(/Unrated/);
     expect(() => parseDifficulty([])).toThrow();
   });
@@ -624,7 +626,7 @@ describe('src/catalog/catalog.json', () => {
       if (e.originalSourceUrl !== undefined) expect(e.originalSourceUrl, at).toMatch(/^https?:\/\//);
       if (e.licenseNote !== undefined) expect(typeof e.licenseNote, at).toBe('string');
 
-      expect(['Beginner', 'Intermediate', 'Advanced', 'Unrated'], at).toContain(e.difficulty.level);
+      expect(['Beginner', 'Easy', 'Intermediate', 'Advanced', 'Unrated'], at).toContain(e.difficulty.level);
       expect(['source', 'in-file', 'estimated', 'none'], at).toContain(e.difficulty.basis);
       expect(e.difficulty.level === 'Unrated', at).toBe(e.difficulty.basis === 'none');
       expect('arrangementUrl' in e.difficulty, at).toBe(false);

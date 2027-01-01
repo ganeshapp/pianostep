@@ -1,9 +1,8 @@
-import type { CatalogEntry, Difficulty } from '../../core/types';
+import { DIFFICULTY_ORDER, type CatalogEntry, type Difficulty } from '../../core/types';
 
 export type DifficultyFilter = 'All' | Difficulty;
 
-/** Display and sort order of difficulty levels. */
-export const DIFFICULTY_ORDER: readonly Difficulty[] = ['Beginner', 'Intermediate', 'Advanced', 'Unrated'];
+export { DIFFICULTY_ORDER };
 export const DIFFICULTY_FILTERS: readonly DifficultyFilter[] = ['All', ...DIFFICULTY_ORDER];
 
 export interface FilterResult {
@@ -73,7 +72,7 @@ export function filterCatalog(
   difficulty: DifficultyFilter,
   showReview: boolean,
 ): FilterResult {
-  const counts: Record<DifficultyFilter, number> = { All: 0, Beginner: 0, Intermediate: 0, Advanced: 0, Unrated: 0 };
+  const counts: Record<DifficultyFilter, number> = { All: 0, Beginner: 0, Easy: 0, Intermediate: 0, Advanced: 0, Unrated: 0 };
   const matching: CatalogEntry[] = [];
   for (const entry of entries) {
     if (!passesReadiness(entry.readiness, showReview)) continue;

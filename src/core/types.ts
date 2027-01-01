@@ -496,7 +496,9 @@ export interface FollowStatus {
 /* Catalog                                                                   */
 /* ------------------------------------------------------------------------ */
 
-export type Difficulty = 'Beginner' | 'Intermediate' | 'Advanced' | 'Unrated';
+/** Shared display and sort order for catalog entries and difficulty filters. */
+export const DIFFICULTY_ORDER = ['Beginner', 'Easy', 'Intermediate', 'Advanced', 'Unrated'] as const;
+export type Difficulty = (typeof DIFFICULTY_ORDER)[number];
 
 export interface DifficultyInfo {
   level: Difficulty;
@@ -526,6 +528,8 @@ export interface CatalogEntry {
   arrangement: string;
   /** Path relative to the site base, e.g. "scores/Fur_Elise.mxl". */
   file: string;
+  /** When present, lets the library recognise byte-identical browser imports. */
+  sha256?: string;
   /** Upstream URL of the file in the musetrainer library. */
   upstreamUrl: string;
   /** Original publication page (e.g. MuseScore) when known. */

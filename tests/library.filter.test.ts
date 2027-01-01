@@ -109,7 +109,7 @@ describe('filterCatalog', () => {
       'prelude',
       'serenade',
     ]);
-    expect(r.counts).toEqual({ All: 9, Beginner: 3, Intermediate: 3, Advanced: 1, Unrated: 2 });
+    expect(r.counts).toEqual({ All: 9, Beginner: 3, Easy: 0, Intermediate: 3, Advanced: 1, Unrated: 2 });
   });
 
   it('is accent-insensitive in both directions', () => {
@@ -140,10 +140,23 @@ describe('filterCatalog', () => {
     expect(ids(unrated.entries)).toEqual(['prelude', 'serenade']);
   });
 
+  it('filters and sorts Easy separately from Beginner even when both titles match', () => {
+    const scores = [
+      entry('mid', 'Study', { level: 'Intermediate' }),
+      entry('easy', 'Study', { level: 'Easy' }),
+      entry('start', 'Study', { level: 'Beginner' }),
+    ];
+    const easy = filterCatalog(scores, 'study', 'Easy', true);
+    expect(ids(easy.entries)).toEqual(['easy']);
+    expect(easy.counts.Easy).toBe(1);
+    expect(easy.counts.Beginner).toBe(1);
+    expect(ids(sortEntries(scores))).toEqual(['start', 'easy', 'mid']);
+  });
+
   it('counts reflect the search text', () => {
     const r = filterCatalog(CATALOG, 'fur elise', 'Advanced', true);
     expect(r.entries).toEqual([]);
-    expect(r.counts).toEqual({ All: 2, Beginner: 1, Intermediate: 1, Advanced: 0, Unrated: 0 });
+    expect(r.counts).toEqual({ All: 2, Beginner: 1, Easy: 0, Intermediate: 1, Advanced: 0, Unrated: 0 });
   });
 
   it('hides pieces that need review, and those that cannot be used, when asked', () => {
@@ -151,7 +164,7 @@ describe('filterCatalog', () => {
     expect(ids(r.entries)).not.toContain('mariage');
     expect(ids(r.entries)).not.toContain('anon');
     expect(ids(r.entries)).not.toContain('serenade');
-    expect(r.counts).toEqual({ All: 6, Beginner: 2, Intermediate: 2, Advanced: 1, Unrated: 1 });
+    expect(r.counts).toEqual({ All: 6, Beginner: 2, Easy: 0, Intermediate: 2, Advanced: 1, Unrated: 1 });
   });
 
   it('treats an unexpected level as Unrated', () => {
@@ -168,7 +181,7 @@ describe('filterCatalog', () => {
   });
 
   it('exposes the chip order', () => {
-    expect(DIFFICULTY_FILTERS).toEqual(['All', 'Beginner', 'Intermediate', 'Advanced', 'Unrated']);
+    expect(DIFFICULTY_FILTERS).toEqual(['All', 'Beginner', 'Easy', 'Intermediate', 'Advanced', 'Unrated']);
   });
 });
 
@@ -210,6 +223,7 @@ describe('card text helpers', () => {
   it('labels difficulty with its basis qualifier', () => {
     expect(difficultyLabel({ level: 'Beginner', basis: 'source' })).toBe('Beginner');
     expect(difficultyLabel({ level: 'Beginner', basis: 'in-file' })).toBe('Beginner · per score');
+    expect(difficultyLabel({ level: 'Easy', basis: 'in-file' })).toBe('Easy · per score');
     expect(difficultyLabel({ level: 'Advanced', basis: 'estimated' })).toBe('Advanced · estimated');
     expect(difficultyLabel({ level: 'Unrated', basis: 'none' })).toBe('Unrated');
     expect(difficultyLabel({ level: 'Unrated', basis: 'in-file' })).toBe('Unrated');

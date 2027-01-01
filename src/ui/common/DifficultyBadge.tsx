@@ -2,9 +2,10 @@ import type { Difficulty, DifficultyInfo } from '../../core/types';
 import { Popover } from './Popover';
 
 const METER: Record<Difficulty, string> = {
-  Beginner: '●○○',
-  Intermediate: '●●○',
-  Advanced: '●●●',
+  Beginner: '●○○○',
+  Easy: '●●○○',
+  Intermediate: '●●●○',
+  Advanced: '●●●●',
   Unrated: '',
 };
 
@@ -23,8 +24,7 @@ const BASIS_DESCRIPTION: Record<DifficultyInfo['basis'], string> = {
 };
 
 export interface DifficultyText {
-  /** "Beginner", "Intermediate", "Advanced" or "Unrated". */
-  level: string;
+  level: Difficulty;
   /** Small qualifier after the level ("per score", "estimated"), or null. */
   qualifier: string | null;
 }

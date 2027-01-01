@@ -1,0 +1,535 @@
+[
+  {
+    "id": "first-page-kal-ho-naa-ho-beginner",
+    "title": "Kal Ho Naa Ho — Beginner",
+    "composer": "Shankar Ehsaan Loy",
+    "arrangement": "",
+    "file": "first-pages/kal-ho-naa-ho-beginner.musicxml",
+    "sha256": "0cf793e49d86e0d18106f835e5748d964cf790ab195d8957ded6368d50eb7e57",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2026 Bollypiano\nOriginal Song Copyright © 2003 Sony Music Entertainment India Pvt. Ltd",
+    "attribution": "Lyrics by Javed Akhtar",
+    "difficulty": {
+      "level": "Beginner",
+      "basis": "in-file",
+      "originalLabel": "Beginner"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 14,
+      "performanceMeasures": 14,
+      "notes": 94,
+      "durationSec": 38.1,
+      "lowest": "C3",
+      "highest": "G5"
+    },
+    "notes": [
+      "First page only"
+    ]
+  },
+  {
+    "id": "first-page-kal-ho-naa-ho-easy",
+    "title": "Kal Ho Naa Ho — Easy",
+    "composer": "Shankar Ehsaan Loy",
+    "arrangement": "",
+    "file": "first-pages/kal-ho-naa-ho-easy.musicxml",
+    "sha256": "0a7c786cb90aefb76e516a673a45df1dbc876d4962808e8b808abf665bbeb927",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2023 Bollypiano\nOriginal Song Copyright © 2003 Sony Music Entertainment India Pvt. Ltd",
+    "attribution": "Lyrics by Javed Akhtar",
+    "difficulty": {
+      "level": "Easy",
+      "basis": "in-file",
+      "originalLabel": "Easy"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 14,
+      "performanceMeasures": 14,
+      "notes": 120,
+      "durationSec": 38.1,
+      "lowest": "C3",
+      "highest": "G5"
+    },
+    "notes": [
+      "First page only"
+    ]
+  },
+  {
+    "id": "first-page-mouna-ragam-bgm-easy",
+    "title": "Mouna Ragam BGM — Easy",
+    "composer": "Ilaiyaraaja",
+    "arrangement": "",
+    "file": "first-pages/mouna-ragam-bgm-easy.musicxml",
+    "sha256": "d5c92ab32600784f0e001abdb4725355f3d0624139cf4a3a514eebf05bcaab3c",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2020 Bollypiano\nOriginal Song Copyright © 1986 Echo Records",
+    "attribution": "",
+    "difficulty": {
+      "level": "Easy",
+      "basis": "in-file",
+      "originalLabel": "Easy"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 14,
+      "performanceMeasures": 16,
+      "notes": 191,
+      "durationSec": 50.7,
+      "lowest": "A#2",
+      "highest": "A#5"
+    },
+    "notes": [
+      "First page only",
+      "Repeats are followed"
+    ]
+  },
+  {
+    "id": "first-page-nenjukkul-peidhidum-easy",
+    "title": "Nenjukkul Peidhidum — Easy",
+    "composer": "Harris Jayaraj",
+    "arrangement": "",
+    "file": "first-pages/nenjukkul-peidhidum-easy.musicxml",
+    "sha256": "fe38ba46ea171eb91140cb5bad02d2272b79dd44635d0df021ee3d51ec0ae989",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2020 Bollypiano\nOriginal Song Copyright © 2008 SME (on behalf of Sony Music Entertainment); LatinAutor - SonyATV, UNIAO BRASILEIRA DE EDITORAS DE MUSICA - UBEM, Sony ATV Publishing, LatinAutor",
+    "attribution": "Lyrics by Veturi Sundararama Murthy",
+    "difficulty": {
+      "level": "Easy",
+      "basis": "in-file",
+      "originalLabel": "Easy"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 23,
+      "performanceMeasures": 32,
+      "notes": 244,
+      "durationSec": 65.2,
+      "lowest": "B2",
+      "highest": "D5"
+    },
+    "notes": [
+      "First page only",
+      "Repeats are followed"
+    ]
+  },
+  {
+    "id": "first-page-pachai-nirame-beginner",
+    "title": "Pachai Nirame — Beginner",
+    "composer": "A.R. Rahman",
+    "arrangement": "",
+    "file": "first-pages/pachai-nirame-beginner.musicxml",
+    "sha256": "dce4ae79b7693b7e22a67218c00b584951140a8ef72f66dca007cbf4806d2d4b",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2026 Bollypiano\nOriginal Song Copyright © 2000 saregama (on behalf of Saregama India Limited); BMI - Broadcast Music Inc., Saregama Publishing, Broma 16, EMI Music Publishing, The Royalty Network (Publishing)",
+    "attribution": "",
+    "difficulty": {
+      "level": "Beginner",
+      "basis": "in-file",
+      "originalLabel": "Beginner"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 22,
+      "performanceMeasures": 22,
+      "notes": 96,
+      "durationSec": 29,
+      "lowest": "D3",
+      "highest": "E5"
+    },
+    "notes": [
+      "First page only"
+    ]
+  },
+  {
+    "id": "first-page-pachai-nirame-easy",
+    "title": "Pachai Nirame — Easy",
+    "composer": "A.R. Rahman",
+    "arrangement": "",
+    "file": "first-pages/pachai-nirame-easy.musicxml",
+    "sha256": "c8216f4058a2d4003bc3604028caf66d6807bb9317ae546afc0b2a575370d68c",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2020 Bollypiano\nOriginal Song Copyright © 2000 saregama (on behalf of Saregama India Limited); BMI - Broadcast Music Inc., Saregama Publishing, Broma 16, EMI Music Publishing, The Royalty Network (Publishing)",
+    "attribution": "",
+    "difficulty": {
+      "level": "Easy",
+      "basis": "in-file",
+      "originalLabel": "Easy"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 19,
+      "performanceMeasures": 23,
+      "notes": 276,
+      "durationSec": 60,
+      "lowest": "D3",
+      "highest": "E5"
+    },
+    "notes": [
+      "First page only",
+      "Repeats are followed"
+    ]
+  },
+  {
+    "id": "first-page-raja-raja-cholan-naan-advanced",
+    "title": "Raja Raja Cholan Naan — Advanced",
+    "composer": "Ilayaraja",
+    "arrangement": "",
+    "file": "first-pages/raja-raja-cholan-naan-advanced.musicxml",
+    "sha256": "56e7d40594a041976cde6df4325b09da5e55e91cfb88c3f075ee6d6ede27fdef",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2026 Bollypiano\nOriginal Song Copyright © 1987 CD Baby Sync Publishing",
+    "attribution": "Lyrics by Mu Metha",
+    "difficulty": {
+      "level": "Advanced",
+      "basis": "in-file",
+      "originalLabel": "Advanced"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 20,
+      "performanceMeasures": 20,
+      "notes": 328,
+      "durationSec": 45.3,
+      "lowest": "C#2",
+      "highest": "C#5"
+    },
+    "notes": [
+      "First page only"
+    ]
+  },
+  {
+    "id": "first-page-raja-raja-cholan-naan-beginner",
+    "title": "Raja Raja Cholan Naan — Beginner",
+    "composer": "Ilayaraja",
+    "arrangement": "",
+    "file": "first-pages/raja-raja-cholan-naan-beginner.musicxml",
+    "sha256": "2e05b7668eabf973cd3bb2efbcaff581d308786db9598f23aefc2733aee09825",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2026 Bollypiano\nOriginal Song Copyright © 1987 CD Baby Sync Publishing",
+    "attribution": "Lyrics by Mu Metha",
+    "difficulty": {
+      "level": "Beginner",
+      "basis": "in-file",
+      "originalLabel": "Beginner"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 14,
+      "performanceMeasures": 14,
+      "notes": 95,
+      "durationSec": 31.5,
+      "lowest": "A#2",
+      "highest": "D5"
+    },
+    "notes": [
+      "First page only"
+    ]
+  },
+  {
+    "id": "first-page-raja-raja-cholan-naan-easy",
+    "title": "Raja Raja Cholan Naan — Easy",
+    "composer": "Ilayaraja",
+    "arrangement": "",
+    "file": "first-pages/raja-raja-cholan-naan-easy.musicxml",
+    "sha256": "d77c7b17bb987f797c576cfd2c55bd845a422a5bdb09109f7a3bb4bf32c26df0",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2020 Bollypiano\nOriginal Song Copyright © 1987 CD Baby Sync Publishing",
+    "attribution": "Lyrics by Mu Metha",
+    "difficulty": {
+      "level": "Easy",
+      "basis": "in-file",
+      "originalLabel": "Easy"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 20,
+      "performanceMeasures": 20,
+      "notes": 186,
+      "durationSec": 45,
+      "lowest": "A#2",
+      "highest": "D5"
+    },
+    "notes": [
+      "First page only"
+    ]
+  },
+  {
+    "id": "first-page-raja-raja-cholan-naan-intermediate",
+    "title": "Raja Raja Cholan Naan — Intermediate",
+    "composer": "Ilayaraja",
+    "arrangement": "",
+    "file": "first-pages/raja-raja-cholan-naan-intermediate.musicxml",
+    "sha256": "234bda7fef190a19ae4a1dc3f195b1434751ba94f3520526187f47ced4dab256",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2020 Bollypiano\nOriginal Song Copyright © 1987 CD Baby Sync Publishing",
+    "attribution": "Lyrics by Mu Metha",
+    "difficulty": {
+      "level": "Intermediate",
+      "basis": "in-file",
+      "originalLabel": "Intermediate"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 20,
+      "performanceMeasures": 20,
+      "notes": 239,
+      "durationSec": 45,
+      "lowest": "D2",
+      "highest": "D5"
+    },
+    "notes": [
+      "First page only"
+    ]
+  },
+  {
+    "id": "first-page-snehithane-snehithane-beginner",
+    "title": "Snehithane Snehithane — Beginner",
+    "composer": "A.R. Rahman",
+    "arrangement": "",
+    "file": "first-pages/snehithane-snehithane-beginner.musicxml",
+    "sha256": "e75be9cc30c75ec7afe9ae0df124806dd13f6e6222ea250e4aae566691b2d8d9",
+    "upstreamUrl": "",
+    "rightsInFile": null,
+    "attribution": "Lyrics by Vairamuthu",
+    "difficulty": {
+      "level": "Beginner",
+      "basis": "in-file",
+      "originalLabel": "Beginner"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 27,
+      "performanceMeasures": 33,
+      "notes": 106,
+      "durationSec": 38.1,
+      "lowest": "A2",
+      "highest": "D5"
+    },
+    "notes": [
+      "First page only",
+      "Repeats are followed"
+    ]
+  },
+  {
+    "id": "first-page-snehithane-snehithane-easy",
+    "title": "Snehithane Snehithane — Easy",
+    "composer": "A.R. Rahman",
+    "arrangement": "",
+    "file": "first-pages/snehithane-snehithane-easy.musicxml",
+    "sha256": "c6f7544b532e4a070cb817635c86c23c57a296fdc9739246da573520cbbb7c8f",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2020 Bollypiano\nOriginal Song Copyright © 2000 saregama (on behalf of Saregama India Limited); BMI - Broadcast Music Inc., The Royalty Network (Publishing), Saregama Publishing",
+    "attribution": "Lyrics by Vairamuthu",
+    "difficulty": {
+      "level": "Easy",
+      "basis": "in-file",
+      "originalLabel": "Easy"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 17,
+      "performanceMeasures": 20,
+      "notes": 168,
+      "durationSec": 46.2,
+      "lowest": "A2",
+      "highest": "D5"
+    },
+    "notes": [
+      "First page only",
+      "Repeats are followed"
+    ]
+  },
+  {
+    "id": "first-page-snehithane-snehithane-intermediate",
+    "title": "Snehithane Snehithane — Intermediate",
+    "composer": "A.R. Rahman",
+    "arrangement": "",
+    "file": "first-pages/snehithane-snehithane-intermediate.musicxml",
+    "sha256": "24589e0e7806b547a8e907c85e8a3b1a6eb73dbcc0aa807305f356d33e2bf506",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2020 Bollypiano\nOriginal Song Copyright © 2000 saregama (on behalf of Saregama India Limited); BMI - Broadcast Music Inc., The Royalty Network (Publishing), Saregama Publishing",
+    "attribution": "Lyrics by Vairamuthu",
+    "difficulty": {
+      "level": "Intermediate",
+      "basis": "in-file",
+      "originalLabel": "Intermediate"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 16,
+      "performanceMeasures": 16,
+      "notes": 175,
+      "durationSec": 36.9,
+      "lowest": "F1",
+      "highest": "F5"
+    },
+    "notes": [
+      "First page only",
+      "Grace notes are approximated"
+    ]
+  },
+  {
+    "id": "first-page-uyire-uyire-easy",
+    "title": "Uyire Uyire — Easy",
+    "composer": "A. R. Rahman",
+    "arrangement": "",
+    "file": "first-pages/uyire-uyire-easy.musicxml",
+    "sha256": "66c033a9fcac6d5f742283de0ef52483578b5d4be6f08f96570a03c959053dd5",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2024 Bollypiano\nOriginal Song Copyright © 1994 Universal Music India Pvt. Ltd.",
+    "attribution": "Lyrics by Vairamuthu",
+    "difficulty": {
+      "level": "Easy",
+      "basis": "in-file",
+      "originalLabel": "Easy"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 16,
+      "performanceMeasures": 16,
+      "notes": 109,
+      "durationSec": 38.4,
+      "lowest": "C#3",
+      "highest": "D#5"
+    },
+    "notes": [
+      "First page only"
+    ]
+  },
+  {
+    "id": "first-page-vaseegara-advanced",
+    "title": "Vaseegara — Advanced",
+    "composer": "Harris Jayaraj",
+    "arrangement": "",
+    "file": "first-pages/vaseegara-advanced.musicxml",
+    "sha256": "4703ca36290e3d6336b93b2fd306c5939888c28169fe0a80b58186103fa0c562",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2024 Bollypiano\nOriginal Song Copyright © 2001 Saregama",
+    "attribution": "Lyrics by Thamarai",
+    "difficulty": {
+      "level": "Advanced",
+      "basis": "in-file",
+      "originalLabel": "Advanced"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 12,
+      "performanceMeasures": 12,
+      "notes": 269,
+      "durationSec": 40,
+      "lowest": "F#1",
+      "highest": "D6"
+    },
+    "notes": [
+      "First page only",
+      "Grace notes are approximated",
+      "Rolled chords are played as plain chords"
+    ]
+  },
+  {
+    "id": "first-page-vaseegara-beginner",
+    "title": "Vaseegara — Beginner",
+    "composer": "Harris Jayaraj",
+    "arrangement": "",
+    "file": "first-pages/vaseegara-beginner.musicxml",
+    "sha256": "224983b4d4f2a75948c8cbd45018b30388d1bca6fbe0725f081079676742104a",
+    "upstreamUrl": "",
+    "rightsInFile": "Original Song Copyright © 2001 Saregama",
+    "attribution": "Lyrics by Thamarai",
+    "difficulty": {
+      "level": "Beginner",
+      "basis": "in-file",
+      "originalLabel": "Beginner"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 22,
+      "performanceMeasures": 22,
+      "notes": 106,
+      "durationSec": 36.7,
+      "lowest": "D3",
+      "highest": "B5"
+    },
+    "notes": [
+      "First page only"
+    ]
+  },
+  {
+    "id": "first-page-vaseegara-easy",
+    "title": "Vaseegara — Easy",
+    "composer": "Harris Jayaraj",
+    "arrangement": "",
+    "file": "first-pages/vaseegara-easy.musicxml",
+    "sha256": "d32e1c7f33b3e4a23c7cc96c306bfb25443f18abceb40be7147f4e66292857a2",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2020 Bollypiano\nOriginal Song Copyright © 2001 saregama (on behalf of Saregama India Limited); Saregama Publishing, The Royalty Network (Publishing), BMI - Broadcast Music Inc., LatinAutor",
+    "attribution": "Lyrics by Thamarai",
+    "difficulty": {
+      "level": "Easy",
+      "basis": "in-file",
+      "originalLabel": "Easy"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 15,
+      "performanceMeasures": 19,
+      "notes": 228,
+      "durationSec": 63.3,
+      "lowest": "D3",
+      "highest": "B5"
+    },
+    "notes": [
+      "First page only",
+      "Repeats are followed"
+    ]
+  },
+  {
+    "id": "first-page-vaseegara-intermediate",
+    "title": "Vaseegara — Intermediate",
+    "composer": "Harris Jayaraj",
+    "arrangement": "",
+    "file": "first-pages/vaseegara-intermediate.musicxml",
+    "sha256": "56eb87697b82d2294994486ca2ff96dbdcf77a1f2afea13e21df361bc5916fd5",
+    "upstreamUrl": "",
+    "rightsInFile": "Arrangement Copyright © 2020 Bollypiano\nOriginal Song Copyright © 2001 saregama (on behalf of Saregama India Limited); Saregama Publishing, The Royalty Network (Publishing), BMI - Broadcast Music Inc., LatinAutor",
+    "attribution": "Lyrics by Thamarai",
+    "difficulty": {
+      "level": "Intermediate",
+      "basis": "in-file",
+      "originalLabel": "Intermediate"
+    },
+    "readiness": "ready",
+    "readinessReasons": [],
+    "stats": {
+      "measures": 15,
+      "performanceMeasures": 19,
+      "notes": 319,
+      "durationSec": 63.3,
+      "lowest": "F#2",
+      "highest": "C#6"
+    },
+    "notes": [
+      "First page only",
+      "Repeats are followed",
+      "Grace notes are approximated"
+    ]
+  }
+]

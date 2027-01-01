@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import type { ChangeEvent } from 'react';
 import { ImportError } from '../../core/xml';
 import { getCatalog, getCatalogEntry } from '../../catalog/loader';
+import { matchLocalCopies } from '../../catalog/localCopies';
 import { deleteImport, importFile, isImportId, listImports } from '../../storage/imports';
 import type { ImportedPieceMeta, ImportStage } from '../../storage/imports';
 import { loadGlobalPrefs, removePieceState, saveGlobalPrefs } from '../../storage/prefs';
@@ -62,6 +63,7 @@ export function LibraryPage() {
   const [showReview, setShowReview] = useState(viewMemory.showReview);
 
   const [imports, setImports] = useState<ImportedPieceMeta[] | null>(null);
+  const [copies, setCopies] = useState(() => new Map<string, string>());
   const [importsError, setImportsError] = useState<string | null>(null);
   const [importStatus, setImportStatus] = useState<ImportStatus>({ kind: 'idle' });
   const [pendingDelete, setPendingDelete] = useState<ImportedPieceMeta | null>(null);
@@ -80,13 +82,16 @@ export function LibraryPage() {
 
   const refreshImports = useCallback(async () => {
     try {
-      setImports(await listImports());
+      const saved = await listImports();
+      setCopies(await matchLocalCopies(saved, catalog));
+      setImports(saved);
       setImportsError(null);
     } catch (e) {
       setImports([]);
+      setCopies(new Map());
       setImportsError(plainErrorMessage(e, 'Imported pieces could not be loaded.'));
     }
-  }, []);
+  }, [catalog]);
 
   useEffect(() => {
     void refreshImports();
@@ -122,21 +127,22 @@ export function LibraryPage() {
   const visibleImports = useMemo(() => {
     if (!imports || difficulty !== 'All') return [];
     return imports.filter(
-      (m) => passesReadiness(m.readiness, showReview) && matchesQuery([m.title, m.composer, m.fileName], query),
+      (m) => !copies.has(m.id) && passesReadiness(m.readiness, showReview) && matchesQuery([m.title, m.composer, m.fileName], query),
     );
-  }, [imports, difficulty, showReview, query]);
+  }, [imports, copies, difficulty, showReview, query]);
 
   const continueTarget = useMemo(() => {
     if (!lastPieceId) return null;
-    if (isImportId(lastPieceId)) {
+    const targetId = copies.get(lastPieceId) ?? lastPieceId;
+    if (isImportId(targetId)) {
       const meta = imports?.find((m) => m.id === lastPieceId);
       return meta && meta.readiness !== 'unsupported' ? { id: meta.id, title: meta.title, detail: null } : null;
     }
-    const entry = getCatalogEntry(lastPieceId);
+    const entry = getCatalogEntry(targetId);
     return entry && entry.readiness !== 'unsupported'
       ? { id: entry.id, title: entry.title, detail: entry.arrangement || null }
       : null;
-  }, [lastPieceId, imports]);
+  }, [lastPieceId, imports, copies]);
 
   const filtersActive = query.trim() !== '' || difficulty !== 'All' || !showReview;
   const nothingMatches = result.entries.length === 0 && visibleImports.length === 0;
@@ -355,6 +361,17 @@ export function LibraryPage() {
             </ul>
           )}
         </section>
+        {copies.size > 0 && !filtersActive && (
+          <details className="library-section local-copies">
+            <summary>Local copies of built-in pieces ({copies.size})</summary>
+            <p>These files are also in the built-in library. Deleting a local copy keeps the built-in piece.</p>
+            <ul className="card-grid">
+              {imports?.filter((m) => copies.has(m.id)).map((m) => (
+                <ImportCard key={m.id} meta={m} onDelete={setPendingDelete} />
+              ))}
+            </ul>
+          </details>
+        )}
       </main>
 
       <footer className="app-footer">
