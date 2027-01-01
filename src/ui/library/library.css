@@ -126,6 +126,7 @@
   border-left: 4px solid var(--border-strong);
   border-radius: var(--radius-small);
   background: var(--bg);
+  overflow-wrap: anywhere;
 }
 
 .import-status p {
@@ -136,18 +137,11 @@
   border-left-color: var(--ink);
 }
 
-.import-status-error {
-  border-left-color: var(--ink);
-}
-
-.import-status-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.import-file {
-  overflow-wrap: anywhere;
+.import-failures {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+  max-height: 12rem;
+  overflow-y: auto;
 }
 
 .spinner {
@@ -348,14 +342,9 @@
   line-height: 1.4;
 }
 
-.card-composer,
-.card-meta {
+.card-composer {
   color: var(--muted);
   font-size: 0.875rem;
-}
-
-.card-file {
-  overflow-wrap: anywhere;
 }
 
 /*

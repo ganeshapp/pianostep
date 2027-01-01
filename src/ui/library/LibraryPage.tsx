@@ -21,9 +21,10 @@ export const IMPORT_ACCEPT = '.musicxml,.xml,.mxl';
 
 type ImportStatus =
   | { kind: 'idle' }
-  | { kind: 'working'; fileName: string; stage: ImportStage }
-  | { kind: 'done'; meta: ImportedPieceMeta }
-  | { kind: 'error'; fileName: string; message: string };
+  | { kind: 'working'; fileName: string; stage: ImportStage; position: number; total: number }
+  | { kind: 'done'; added: ImportedPieceMeta[]; failures: ImportFailure[] };
+
+type ImportFailure = { fileName: string; message: string };
 
 const STAGE_TEXT: Record<ImportStage, string> = {
   reading: 'Reading the file…',
@@ -146,22 +147,29 @@ export function LibraryPage() {
     setShowReview(true);
   };
 
-  const onFileChosen = async (e: ChangeEvent<HTMLInputElement>) => {
+  const onFilesChosen = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
-    const file = input.files?.[0];
-    // Reset so choosing the same file again still fires a change.
+    // Copy the FileList before resetting the picker so the same files can be selected again.
+    const files = Array.from(input.files ?? []);
     input.value = '';
-    if (!file) return;
-    setImportStatus({ kind: 'working', fileName: file.name, stage: 'reading' });
-    try {
-      const meta = await importFile(file, {
-        onProgress: (stage) => setImportStatus({ kind: 'working', fileName: file.name, stage }),
-      });
-      setImportStatus({ kind: 'done', meta });
-      await refreshImports();
-    } catch (err) {
-      setImportStatus({ kind: 'error', fileName: file.name, message: importErrorMessage(err) });
+    if (!files.length) return;
+
+    const added: ImportedPieceMeta[] = [];
+    const failures: ImportFailure[] = [];
+    // Parse one score at a time to bound memory use, even for large compressed scores.
+    for (const [index, file] of files.entries()) {
+      try {
+        const meta = await importFile(file, {
+          onProgress: (stage) =>
+            setImportStatus({ kind: 'working', fileName: file.name, stage, position: index + 1, total: files.length }),
+        });
+        added.push(meta);
+      } catch (err) {
+        failures.push({ fileName: file.name, message: importErrorMessage(err) });
+      }
     }
+    if (added.length) await refreshImports();
+    setImportStatus({ kind: 'done', added, failures });
   };
 
   const confirmDelete = async () => {
@@ -177,7 +185,9 @@ export function LibraryPage() {
       }
       setDeleteError(null);
       refocusAfterDelete.current = true;
-      if (importStatus.kind === 'done' && importStatus.meta.id === target.id) setImportStatus({ kind: 'idle' });
+      if (importStatus.kind === 'done' && importStatus.added.some((m) => m.id === target.id)) {
+        setImportStatus({ kind: 'idle' });
+      }
     } catch (err) {
       setDeleteError(plainErrorMessage(err, 'The piece could not be deleted.'));
     } finally {
@@ -213,6 +223,7 @@ export function LibraryPage() {
             ref={importButtonRef}
             type="button"
             className="btn btn-primary"
+            title="Choose one or more MusicXML files"
             onClick={() => fileRef.current?.click()}
             disabled={working}
           >
@@ -222,8 +233,9 @@ export function LibraryPage() {
             ref={fileRef}
             type="file"
             accept={IMPORT_ACCEPT}
+            multiple
             hidden
-            onChange={(e) => void onFileChosen(e)}
+            onChange={(e) => void onFilesChosen(e)}
           />
           <button type="button" className="btn btn-quiet" onClick={() => setHelpOpen(true)}>
             <span aria-hidden="true" className="help-icon">
@@ -389,40 +401,59 @@ function ImportStatusView({
         <div className="import-status">
           <span className="spinner" aria-hidden="true" />
           <p>
-            Importing <span className="import-file">{status.fileName}</span>. {STAGE_TEXT[status.stage]}
+            Importing {status.total > 1 && `${status.position} of ${status.total} · `}
+            {status.fileName}. {STAGE_TEXT[status.stage]}
           </p>
         </div>
       )}
       {status.kind === 'done' && (
         <div className="import-status import-status-done">
-          <p>
-            Added “{status.meta.title}” to your imported pieces.{' '}
-            {status.meta.readiness === 'review' && 'Some parts may not play exactly as written. '}
-            <a href={pieceHref(status.meta.id)}>Open it</a>
-          </p>
+          <div>
+            <ImportSummary added={status.added} failures={status.failures} />
+            {status.failures.length > 0 && (
+              <button type="button" className="btn btn-small" onClick={onRetry}>
+                Choose {status.failures.length === 1 ? 'another file' : 'files'}…
+              </button>
+            )}
+          </div>
           <button type="button" className="icon-btn" onClick={onDismiss} aria-label="Dismiss message">
             <span aria-hidden="true">✕</span>
           </button>
         </div>
       )}
-      {status.kind === 'error' && (
-        <div className="import-status import-status-error">
-          <p>
-            <strong>
-              “<span className="import-file">{status.fileName}</span>” could not be imported.
-            </strong>{' '}
-            {status.message}
-          </p>
-          <div className="import-status-actions">
-            <button type="button" className="btn btn-small" onClick={onRetry}>
-              Choose another file
-            </button>
-            <button type="button" className="icon-btn" onClick={onDismiss} aria-label="Dismiss message">
-              <span aria-hidden="true">✕</span>
-            </button>
-          </div>
-        </div>
-      )}
     </div>
+  );
+}
+
+function ImportSummary({ added, failures }: { added: ImportedPieceMeta[]; failures: ImportFailure[] }) {
+  if (added.length === 1 && !failures.length) {
+    const [meta] = added;
+    return (
+      <p>
+        Added “{meta.title}” to your imported pieces.{' '}
+        {meta.readiness === 'review' && 'Some parts may not play exactly as written. '}
+        <a href={pieceHref(meta.id)}>Open it</a>
+      </p>
+    );
+  }
+
+  const review = added.filter((m) => m.readiness === 'review').length;
+  return (
+    <>
+      <p>
+        {added.length > 0 && `Added ${countText(added.length, 'piece')}. `}
+        {review > 0 && `${review} ${review === 1 ? 'needs' : 'need'} review. `}
+        {failures.length > 0 && `${countText(failures.length, 'file')} could not be imported.`}
+      </p>
+      {failures.length > 0 && (
+        <ul className="import-failures">
+          {failures.map(({ fileName, message }, index) => (
+            <li key={index}>
+              <strong>{fileName}</strong> · {message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

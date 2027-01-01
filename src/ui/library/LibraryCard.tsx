@@ -4,7 +4,7 @@ import type { ImportedPieceMeta } from '../../storage/imports';
 import { DifficultyBadge, DifficultyInfoButton } from '../common/DifficultyBadge';
 import { ReadinessChip } from '../common/ReadinessChip';
 import { pieceHref } from '../router';
-import { formatAddedDate, formatDuration, keyRangeText, measuresText, spokenDuration } from './format';
+import { formatDuration, keyRangeText, measuresText, spokenDuration } from './format';
 
 const DEFAULT_SPEED_TITLE = 'No speed is written in this file, so this length uses the app’s default speed.';
 
@@ -127,7 +127,6 @@ export function ImportCard({ meta, onDelete }: { meta: ImportedPieceMeta; onDele
   const uid = useId();
   const disabled = meta.readiness === 'unsupported';
   const composerId = `${uid}-composer`;
-  const added = formatAddedDate(meta.addedAt);
   return (
     <li className={`card card-import${disabled ? ' card-disabled' : ''}`}>
       <div className="card-head">
@@ -145,10 +144,6 @@ export function ImportCard({ meta, onDelete }: { meta: ImportedPieceMeta; onDele
             {meta.composer}
           </p>
         )}
-        <p className="card-meta">
-          From <span className="card-file">{meta.fileName}</span>
-          {added && <> · added {added}</>}
-        </p>
       </div>
       {meta.readiness !== 'ready' && (
         <div className="card-tags">

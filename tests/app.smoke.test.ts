@@ -187,6 +187,15 @@ function typeInto(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+function chooseFiles(files: File[]): void {
+  const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+  expect(input.multiple).toBe(true);
+  Object.defineProperty(input, 'files', { configurable: true, value: files });
+  act(() => {
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
 /** fetch stand-in serving the files in public/, like the static host does. */
 const fetchFromPublic = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost/');
@@ -268,6 +277,64 @@ describe('App: library', () => {
     expect(container.querySelector('#imports-heading')).toBeNull();
     expect(text()).toContain('Imported pieces and your settings are stored only in this browser.');
     expect(document.title).toBe('Piano Steps');
+  });
+
+  it('adds a full batch of scores from a single file selection', async () => {
+    renderApp('#/');
+    await flush();
+    const score = readFileSync(join(ROOT, 'tests', 'fixtures', 'f04-moving-line.musicxml'));
+    chooseFiles(Array.from({ length: 19 }, (_, i) => new File([score], `Study ${i + 1}.musicxml`)));
+    await until('the batch result', () => !button('Import MusicXML…').disabled);
+    expect(container.querySelector('.import-status')?.textContent).toContain('Added 19 pieces.');
+    expect(container.querySelectorAll('.card-import')).toHaveLength(19);
+    expect(container.querySelector('.import-failures')).toBeNull();
+  });
+
+  it('reports errors without losing later files and opens the saved score with a clean header', async () => {
+    renderApp('#/');
+    await flush();
+    const score = readFileSync(join(ROOT, 'tests', 'fixtures', 'f02-melody-and-chord.musicxml'));
+    const line = readFileSync(join(ROOT, 'tests', 'fixtures', 'f04-moving-line.musicxml'));
+    chooseFiles([new File([score], 'first.musicxml'), new File([], 'empty.xml'), new File([line], 'last.xml')]);
+    expect(button('Import MusicXML…').disabled).toBe(true);
+    expect(text()).toContain('Importing 1 of 3');
+    await until('the batch result', () => !button('Import MusicXML…').disabled);
+    const summary = container.querySelector('.import-status')?.textContent;
+    expect(summary).toContain('Added 2 pieces.');
+    expect(summary).toContain('empty.xml');
+    expect(summary).toContain('The file is empty.');
+    expect(container.querySelectorAll('.card-import')).toHaveLength(2);
+    const card = [...container.querySelectorAll('.card-import')].find((c) => c.textContent?.includes('Test Composer'))!;
+    expect([...card.querySelectorAll('.card-head > *')].map((el) => el.textContent)).toEqual([
+      'Melody and chord',
+      'Test Composer',
+    ]);
+    expect(card.querySelector('.card-stats')).not.toBeNull();
+    expect(card.querySelector('button')?.textContent).toBe('Delete');
+    expect(fetchFromPublic).not.toHaveBeenCalled();
+
+    await go(card.querySelector<HTMLAnchorElement>('a.card-link')!.hash);
+    await until('the imported score', () => !!container.querySelector('.ps-title'));
+    expect(container.querySelector('.ps-title')?.textContent).toBe('Melody and chord');
+    expect(container.querySelector('.ps-subtitle')?.textContent).toBe('Test Composer');
+    await go('#/');
+    await until('both saved imports', () => container.querySelectorAll('.card-import').length === 2);
+    expect(text()).not.toContain('first.musicxml');
+  });
+
+  it('still offers to open a single import after a failed selection', async () => {
+    renderApp('#/');
+    await flush();
+    chooseFiles([new File([], 'empty.xml')]);
+    await until('the import error', () => text().includes('The file is empty.'));
+    expect(container.querySelector('#imports-heading')).toBeNull();
+    const score = readFileSync(join(ROOT, 'tests', 'fixtures', 'f02-melody-and-chord.musicxml'));
+    chooseFiles([new File([score], 'fixed.xml')]);
+    await until('the new card', () => !!container.querySelector('.card-import'));
+    expect(container.querySelector('.import-status a')?.getAttribute('href')).toBe(
+      container.querySelector('.card-import a')?.getAttribute('href'),
+    );
+    expect(text()).not.toContain('empty.xml');
   });
 
   it('filters by search text and by difficulty chip', async () => {

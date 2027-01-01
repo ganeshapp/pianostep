@@ -74,7 +74,8 @@ The [course guide](docs/COURSE.md) lays out all 10 units, 50 lessons and
    - "Needs review" marks pieces where the app had to make an assumption,
      such as notes written on the other hand's staff. They still play. The
      reasons are listed on the card and in **More → About this arrangement**.
-2. **Import MusicXML…** adds your own `.musicxml`, `.xml` or `.mxl` file.
+2. **Import MusicXML…** lets you select one or more `.musicxml`, `.xml` or `.mxl` files.
+   If a file fails, the others still import and you’ll see which files need attention.
    Files are processed entirely in your browser and stored only there, in
    IndexedDB. Imported pieces get no difficulty tag.
 3. **Practice page.** The settings sit at the top and fold into one summary

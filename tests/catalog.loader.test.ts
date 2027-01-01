@@ -196,13 +196,16 @@ describe('loadPiece: built-in pieces', () => {
 
 describe('loadPiece: imported pieces', () => {
   it('reads the stored bytes and prepares them', async () => {
-    const meta = await importFile(new File([fixtureBytes('f01-melody-repeated.musicxml')], 'melody.musicxml'));
+    const meta = await importFile(new File([fixtureBytes('f02-melody-and-chord.musicxml')], 'melody.musicxml'));
     const fetchFn = stubFetch();
     const piece = await loadPiece(meta.id);
     expect(fetchFn).not.toHaveBeenCalled();
     expect(piece.kind).toBe('import');
     expect(piece.id).toBe(meta.id);
     expect(piece.title).toBe(meta.title);
+    expect(piece.composer).toBe('Test Composer');
+    expect(piece.arrangement).toBeNull();
+    expect(piece.prepared.meta.arranger).toBe('Fixture Arranger');
     expect(piece.importMeta).toEqual(meta);
     expect(piece.fileUrl).toBeUndefined();
     expect(piece.prepared.presses.length).toBeGreaterThan(0);

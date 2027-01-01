@@ -162,12 +162,11 @@ async function loadImported(id: string, signal?: AbortSignal): Promise<LoadedPie
   throwIfAborted(signal);
   if (!bytes) throw new Error(missing);
   const prepared = prepare(bytes, importMeta.fileName);
-  const arranger = prepared.meta.arranger?.trim();
   return {
     id,
     kind: 'import',
     title: importMeta.title,
-    arrangement: arranger ? `Arranged by ${arranger}` : null,
+    arrangement: null,
     composer: importMeta.composer,
     importMeta,
     prepared,
